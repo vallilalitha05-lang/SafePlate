@@ -12,6 +12,8 @@ import { createClient } from "@/lib/supabase/client";
 import { preparePhoto, removeUnusedPhotos } from "@/lib/photos";
 import { localToday } from "@/lib/deadlines";
 import { findUnmarkedItems, validateInspectionSubmit } from "@/lib/validation";
+import { filterStores } from "@/lib/filters";
+import { ListFilters, NoMatches } from "@/components/dashboard/list-filters";
 
 type Store = { id: string; name: string; address: string | null; license_number?: string | null; operating_status?: string; linked?: boolean };
 /** An inspection that has been started but not submitted yet (AC4.1). */
@@ -26,6 +28,8 @@ const checklistItems = [
 ] as const;
 
 type Result = "pass" | "fail";
+/** Show a search box above the store list once there are more stores than this. */
+const STORE_SEARCH_THRESHOLD = 5;
 type ChecklistResponse = { result?: Result; comment: string; deadline?: string; photo?: File; photoDescription?: string };
 
 export function InspectionChecklist({ stores, inProgress = [], inspectorName }: { stores: Store[]; inProgress?: InProgressInspection[]; inspectorName?: string | null }) {
@@ -38,10 +42,13 @@ export function InspectionChecklist({ stores, inProgress = [], inspectorName }: 
   const [notes, setNotes] = useState("");
   const [status, setStatus] = useState<string>();
   const [isPending, setIsPending] = useState(false);
+  const [storeQuery, setStoreQuery] = useState("");
   const [preparingPhotos, setPreparingPhotos] = useState<Record<string, boolean>>({});
   const latestPhotoChoice = useRef<Record<string, number>>({});
   const isPreparingPhoto = Object.values(preparingPhotos).some(Boolean);
   const selectedStore = stores.find((store) => store.id === selectedStoreId);
+  // The selected store stays in the list even if it no longer matches the search.
+  const pickerStores = filterStores(stores, storeQuery).concat(selectedStore && !filterStores([selectedStore], storeQuery).length ? [selectedStore] : []);
   const unmarkedItems = findUnmarkedItems(checklistItems, responses);
   const complete = unmarkedItems.length === 0;
   const overallStatus: Result | undefined = !complete ? undefined : checklistItems.some((item) => responses[item]?.result === "fail") ? "fail" : "pass";
@@ -200,7 +207,9 @@ export function InspectionChecklist({ stores, inProgress = [], inspectorName }: 
     <Card className="h-fit">
       <CardHeader><CardTitle className="text-base">1. Select a store</CardTitle><CardDescription>Choose the food business you are visiting.</CardDescription></CardHeader>
       <CardContent className="space-y-3">
-        {stores.map((store) => <Button key={store.id} type="button" variant="outline" disabled={isStarting || isPending} onClick={() => startInspection(store)} className={`h-auto w-full flex-col items-start justify-start rounded-lg p-4 text-left ${selectedStoreId === store.id ? "border-primary bg-accent" : "bg-background hover:bg-muted"}`}>
+        {stores.length > STORE_SEARCH_THRESHOLD && <ListFilters id="inspection-stores" query={storeQuery} onQueryChange={setStoreQuery} searchLabel="Search stores to inspect" placeholder="Search by name, licence or address" shown={pickerStores.length} total={stores.length} noun={["store", "stores"]} />}
+        {pickerStores.length === 0 && <NoMatches what="stores" onClear={() => setStoreQuery("")} />}
+        {pickerStores.map((store) => <Button key={store.id} type="button" variant="outline" disabled={isStarting || isPending} onClick={() => startInspection(store)} className={`h-auto w-full flex-col items-start justify-start rounded-lg p-4 text-left ${selectedStoreId === store.id ? "border-primary bg-accent" : "bg-background hover:bg-muted"}`}>
           <span className="flex flex-wrap items-center gap-2 font-medium">{store.name}{store.operating_status === "suspended" && <span className="rounded-full bg-destructive px-2 py-0.5 text-xs font-semibold text-white">Suspended</span>}{inProgressByStore.has(store.id) && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">In progress</span>}{store.linked === false && <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">Not linked by owner</span>}</span>
           {store.license_number && <span className="mt-1 text-xs text-muted-foreground">Licence {store.license_number}</span>}
           {store.address && <span className="mt-1 flex items-center gap-1 text-sm text-muted-foreground"><MapPin className="h-3.5 w-3.5" />{store.address}</span>}

@@ -358,6 +358,17 @@ which shows the same trends, inspections and suspension record as story 20.
 | AC4.1 | **MAN-S3-4.1c:** As the store owner, open the store’s inspection history while an inspection is in progress. | The in-progress inspection is not listed. |
 | AC11.2 | **MAN-S3-11.2:** Submit a failed item with a comment and no photo; open it as the owner (dashboard and ticket page). | The comment shows with “No photo attached”. |
 
+## Enhancement: search and filters
+
+**Production code:** `src/lib/filters.ts` (`matchesQuery`, `filterStores`, `filterTickets`), shared UI in `ListFilters`, used by `StoreDirectory`, `TicketList` and the store picker in `InspectionChecklist`. Filtering runs in the browser over lists RLS has already limited, so it cannot reveal other owners' data. Automated: `filters.test.ts`, `search-and-filters.test.tsx`.
+
+| Feature | Test case | Expected result |
+| --- | --- | --- |
+| Store directory search | **MAN-F.1:** As an inspector, type part of a store name, a licence number with a space instead of the dash (e.g. `fb 10234`), or part of an address into **Search stores**. | Only matching stores remain; "Showing X of Y stores" updates. The ✕ button clears the search. |
+| Store status filter | **MAN-F.2:** Select **Suspended**, then **Not linked**, then **Active**. | Each button shows its count; the list shows only stores with that status. A search with no matches offers **Clear filters**. |
+| Store picker search | **MAN-F.3:** With more than 5 stores, search above **1. Select a store** on the checklist. | The list narrows; a store already selected stays visible. With 5 or fewer stores no search box is shown. |
+| Owner ticket filters | **MAN-F.4:** As an owner, search tickets by store, issue (e.g. "fridge") or inspector comment, and select **Open**, **Overdue only** and **Resolved**. | Only matching tickets remain. Tickets with an overdue item show an **Overdue** badge and are the ones under **Overdue only**. |
+
 ## Automated tests (Vitest)
 
 Run `pnpm test` (or `pnpm test:watch`). Tests live in `src/lib/__tests__/` and

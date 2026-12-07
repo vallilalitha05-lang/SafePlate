@@ -146,7 +146,7 @@ describe("Stories 20–21: StoreDirectory and StoreHistoryView", () => {
   it("StoreDirectory links every store to its history and marks suspended stores", () => {
     render(<StoreDirectory stores={[{ id: "s1", name: "Corner Cafe", address: null }, { id: "s2", name: "Old Deli", address: null, operating_status: "suspended" }]} />);
     expect(screen.getByRole("link", { name: /Corner Cafe/ })).toHaveAttribute("href", "/inspector/stores/s1");
-    expect(screen.getByText("Suspended")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Old Deli/ })).toHaveTextContent("Suspended");
   });
 
   const history: StoreHistory = {
