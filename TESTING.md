@@ -2,8 +2,17 @@
 
 ## Test approach
 
-No automated test runner is configured yet. This file implements manual acceptance
-tests for every implemented user story and formal acceptance criterion. Run them
+Automated unit tests run with Vitest (`pnpm test`):
+
+- `src/test/db/` — every database function, trigger and access rule, run against the
+  real `supabase/schema.sql` in an in-memory Postgres (PGlite) with Supabase-style
+  roles, `auth.uid()` and storage policies.
+- `src/lib/__tests__/` — helper logic (deadlines, history, notifications, auth).
+- `src/components/__tests__/` — every form, list and page, rendered in jsdom with
+  React Testing Library and a mocked Supabase client.
+
+This file also lists manual acceptance tests for every implemented user story and
+formal acceptance criterion. Run them
 against production or a local build. Create an inspector, an owner with a linked
 store, and a second owner to check data isolation. Use unique test emails.
 
