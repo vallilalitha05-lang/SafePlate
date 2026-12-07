@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { createClient } from "@/lib/supabase/client";
+import { removeUnusedPhotos } from "@/lib/photos";
 import { localToday } from "@/lib/deadlines";
 import { findUnmarkedItems, validateInspectionSubmit, validatePhoto } from "@/lib/validation";
 
@@ -121,6 +122,8 @@ export function InspectionChecklist({ stores, inProgress = [], inspectorName }: 
     setStatus(undefined);
     setIsPending(true);
     const supabase = createClient();
+    // Photos uploaded for this submission; removed again if it does not go through.
+    const uploadedPaths: string[] = [];
 
     try {
       const { data: { user }, error: userError } = await supabase.auth.getUser();
@@ -138,6 +141,7 @@ export function InspectionChecklist({ stores, inProgress = [], inspectorName }: 
           const path = `${user.id}/${crypto.randomUUID()}.${extension}`;
           const { error: uploadError } = await supabase.storage.from("inspection-photos").upload(path, response.photo, { cacheControl: "3600", contentType: response.photo.type, upsert: false });
           if (uploadError) throw uploadError;
+          uploadedPaths.push(path);
           photoPath = path;
         }
 
@@ -160,6 +164,7 @@ export function InspectionChecklist({ stores, inProgress = [], inspectorName }: 
       setStatus("Inspection saved. You can begin another checklist when ready.");
       router.refresh();
     } catch (error) {
+      if (uploadedPaths.length > 0) await removeUnusedPhotos(supabase, "inspection-photos", uploadedPaths);
       const code = (error as { code?: string } | null)?.code;
       setStatus(code === "22023" || code === "P0001" ? (error as { message: string }).message : "We could not save this inspection. Please try again.");
     } finally {

@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { authorizationError } from "@/lib/evidence";
 import { createClient } from "@/lib/supabase/client";
+import { removeUnusedPhotos } from "@/lib/photos";
 import { validatePhoto } from "@/lib/validation";
 
 
@@ -67,6 +68,8 @@ export function EvidenceUploadForm({ ticketId, item, index, hasEvidence }: { tic
 
       const { data, error } = await supabase.rpc("submit_ticket_evidence", { p_ticket_id: ticketId, p_item: item, p_photo_path: path, p_note: note.trim() || null });
       if (error) {
+        // The evidence was not recorded, so the photo just uploaded is unused.
+        await removeUnusedPhotos(supabase, "remediation-evidence", [path]);
         setStatus(isAuthorizationFailure(error) ? { kind: "unauthorized", message: authorizationError } : { kind: "error", message: error.message || "We could not submit this evidence. Please try again." });
         return;
       }
