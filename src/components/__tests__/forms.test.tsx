@@ -112,7 +112,7 @@ describe("Story 3: StoreLinkForm (owner links a store by licence number)", () =>
   });
 
   it("explains an unknown licence number and a store linked to another owner", async () => {
-    supabase.rpc.mockResolvedValue({ data: null, error: { code: "P0002", message: "No store" } });
+    supabase.rpc.mockResolvedValue({ data: null, error: { code: "PT404", message: "No store" } });
     await link("FB-404");
     expect(await screen.findByRole("alert")).toHaveTextContent(/No store is registered under that licence number/);
     document.body.innerHTML = "";

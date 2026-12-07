@@ -16,6 +16,7 @@ import { StoreDirectory } from "@/components/dashboard/store-directory";
 import { toActiveSuspension, type SuspensionRow } from "@/lib/suspensions";
 import { storeNameOf, type StoreRelation } from "@/lib/stores";
 import { createClient } from "@/lib/supabase/server";
+import { isDemoEmail } from "@/lib/demo";
 
 type InspectorTicket = {
   id: string;
@@ -81,7 +82,7 @@ export default async function InspectorPage({ searchParams }: { searchParams: Pr
     { title: "Inspections in progress", value: String(inProgress.length), detail: `${stores.length} store${stores.length === 1 ? "" : "s"} on record. Pick one to start or resume a checklist.`, href: "#start-inspection", linkLabel: "Go to the checklist" },
   ];
 
-  return <Workspace role={viewer.role} name={viewer.full_name} registered={params.registered === "1"} summary={summary}>
+  return <Workspace role={viewer.role} name={viewer.full_name} demo={isDemoEmail(viewer.email)} registered={params.registered === "1"} summary={summary}>
     {notifications.length > 0 && <section className="mt-8"><InspectorNotifications notifications={notifications} /></section>}
     <section id="overdue-issues" className="mt-8 scroll-mt-6"><OverdueIssues entries={overdue} /></section>
     <section className="mt-8"><StoreOperatingStatus activeStores={activeStores} suspensions={suspensions} /></section>

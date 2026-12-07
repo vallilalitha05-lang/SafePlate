@@ -61,7 +61,7 @@ describe("Story 3: licensed stores (register_store_license, link_store_by_licens
 
   it("refuses an unknown licence number", async () => {
     const owner = await db.signUp("store_owner");
-    expect((await db.rpc(owner, "link_store_by_license", { p_license_number: "NOPE-999" })).error?.code).toBe("P0002");
+    expect((await db.rpc(owner, "link_store_by_license", { p_license_number: "NOPE-999" })).error?.code).toBe("PT404");
   });
 
   it("refuses a store already linked to another owner, and re-linking your own", async () => {

@@ -31,7 +31,7 @@ describe("Story 4: start an inspection (start_inspection, discard_inspection)", 
     const { owner, inspector, store } = await setup();
     expect((await db.rpc(owner, "start_inspection", { p_store_id: store.id })).error?.code).toBe("42501");
     expect((await db.rpc(inspector, "start_inspection", { p_store_id: null })).error?.code).toBe("22023");
-    expect((await db.rpc(inspector, "start_inspection", { p_store_id: "00000000-0000-4000-8000-000000000000" })).error?.code).toBe("P0002");
+    expect((await db.rpc(inspector, "start_inspection", { p_store_id: "00000000-0000-4000-8000-000000000000" })).error?.code).toBe("PT404");
     await db.rpc(inspector, "register_store_license", { p_license_number: "UNL-0001", p_name: "Unlinked" });
     const [unlinked] = await db.admin<{ id: string }>("select id from public.stores where license_number = 'UNL-0001'");
     expect((await db.rpc(inspector, "start_inspection", { p_store_id: unlinked.id })).error?.code).toBe("P0001");

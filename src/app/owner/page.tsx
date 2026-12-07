@@ -6,6 +6,7 @@ import { forStore, resolveSelectedStore, storeNameOf, type StoreRelation } from 
 import { notificationStore, type NotificationView, type OwnerNotification } from "@/lib/notifications";
 import { toActiveSuspension, type SuspensionRow } from "@/lib/suspensions";
 import { createClient } from "@/lib/supabase/server";
+import { isDemoEmail } from "@/lib/demo";
 
 
 type TicketRow = {
@@ -50,5 +51,5 @@ export default async function OwnerPage({ searchParams }: { searchParams: Promis
     return { ...notification, store: notificationStore(notification, storeNameOf(ticket?.stores, "your store")), ticketResolved: ticket?.status === "resolved" };
   });
 
-  return <Workspace role={viewer.role} name={viewer.full_name} stores={stores ?? []} tickets={ownerTickets} notifications={notificationViews} suspensions={suspensions} photoUrls={photoUrls} registered={params.registered === "1"} selectedStoreId={selectedStoreId} />;
+  return <Workspace role={viewer.role} name={viewer.full_name} demo={isDemoEmail(viewer.email)} stores={stores ?? []} tickets={ownerTickets} notifications={notificationViews} suspensions={suspensions} photoUrls={photoUrls} registered={params.registered === "1"} selectedStoreId={selectedStoreId} />;
 }

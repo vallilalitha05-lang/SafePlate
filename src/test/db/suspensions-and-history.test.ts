@@ -94,7 +94,7 @@ describe("Stories 20–21: inspection history (get_store_inspection_history)", (
   it("returns an empty history for a store that was never inspected, and 'Store not found' for an unknown store", async () => {
     const { inspector, store } = await storeWithOwner();
     expect((await db.rpc<History>(inspector, "get_store_inspection_history", { p_store_id: store.id })).data!.inspections).toEqual([]);
-    expect((await db.rpc(inspector, "get_store_inspection_history", { p_store_id: "00000000-0000-4000-8000-000000000000" })).error?.code).toBe("P0002");
+    expect((await db.rpc(inspector, "get_store_inspection_history", { p_store_id: "00000000-0000-4000-8000-000000000000" })).error?.code).toBe("PT404");
   });
 
   it("AC21.1 gives a store owner the full history of their own store", async () => {

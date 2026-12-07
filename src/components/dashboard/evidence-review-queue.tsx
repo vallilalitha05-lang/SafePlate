@@ -4,6 +4,7 @@ import { DeadlineBadge } from "@/components/dashboard/deadline-badge";
 import { ItemStatusBadges } from "@/components/dashboard/item-status";
 import { ReviewDecisionForm } from "@/components/dashboard/review-decision-form";
 import type { FlaggedItem } from "@/lib/evidence";
+import { LocalDateTime } from "@/components/ui/local-date-time";
 
 export type ReviewQueueEntry = { ticketId: string; store: string; item: FlaggedItem };
 
@@ -38,7 +39,7 @@ export function EvidenceReviewQueue({ entries, photoUrls }: { entries: ReviewQue
               <Photo label="Owner's evidence" url={item.evidence_photo_path ? photoUrls[`remediation-evidence/${item.evidence_photo_path}`] : undefined} />
             </div>
             <div className="mt-3 rounded-md bg-muted/60 p-3 text-sm">
-              <p><span className="font-medium">Submitted</span>{item.evidence_submitted_at ? ` ${new Date(item.evidence_submitted_at).toLocaleString()}` : ""}</p>
+              <p><span className="font-medium">Submitted</span>{item.evidence_submitted_at && <> <LocalDateTime value={item.evidence_submitted_at} /></>}</p>
               <p className="mt-1 text-muted-foreground">{item.evidence_note ? `Owner's note: ${item.evidence_note}` : "No note from the owner."}</p>
               {item.review_decision === "not_resolved" && item.review_comment && <p className="mt-1 text-muted-foreground">Your earlier feedback: “{item.review_comment}”</p>}
             </div>
