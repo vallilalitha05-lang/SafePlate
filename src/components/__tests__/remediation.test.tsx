@@ -64,7 +64,29 @@ describe("Story 12: EvidenceUploadForm", () => {
     await user.upload(screen.getByLabelText(/Evidence photo/), new File(["x"], "a.pdf", { type: "application/pdf" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Attach a JPEG, PNG or WebP image.");
     await user.upload(screen.getByLabelText(/Evidence photo/), new File([new Uint8Array(5 * 1024 * 1024 + 1)], "big.jpg", { type: "image/jpeg" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Photos must be 5 MB or smaller.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("This photo is still over 5 MB after resizing. Try a smaller photo.");
+  });
+
+  it("resizes a large phone photo before uploading it, and says so", async () => {
+    vi.stubGlobal("createImageBitmap", vi.fn(async () => ({ width: 4032, height: 3024, close: vi.fn() })));
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(() => ({ fillStyle: "", fillRect: vi.fn(), drawImage: vi.fn() }) as unknown as CanvasRenderingContext2D);
+    vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation((callback) => callback(new Blob([new Uint8Array(1258291)], { type: "image/jpeg" })));
+    supabase.rpc.mockResolvedValue({ data: { status: "pending_inspector_review", resolved_late: false }, error: null });
+    try {
+      const user = userEvent.setup();
+      render(<EvidenceUploadForm ticketId="t1" item="Handwash" index={0} hasEvidence={false} />);
+      await user.upload(screen.getByLabelText(/Evidence photo/), new File([new Uint8Array(8.4 * 1024 * 1024)], "IMG_0042.jpeg", { type: "image/jpeg" }));
+      expect(await screen.findByText("Selected: IMG_0042.jpg · 1.2 MB (resized from 8.4 MB)")).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: /Submit for inspector review/ }));
+      await screen.findByRole("status");
+      const [path, uploaded, options] = storageBucket.upload.mock.calls[0];
+      expect(path).toMatch(/\.jpg$/);
+      expect((uploaded as File).size).toBe(1258291);
+      expect(options).toMatchObject({ contentType: "image/jpeg" });
+    } finally {
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    }
   });
 
   it("asks for a photo before submitting", async () => {

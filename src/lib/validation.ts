@@ -16,7 +16,7 @@ export const messages = {
   emailInvalid: "Email is invalid. Enter an address like you@example.com.",
   commentRequired: "Add a written comment describing the issue.",
   photoType: "Attach a JPEG, PNG or WebP image.",
-  photoSize: "Photos must be 5 MB or smaller.",
+  photoSize: "This photo is still over 5 MB after resizing. Try a smaller photo.",
   deadlineRequired: "Set a remediation deadline.",
   deadlineInPast: "Choose a remediation deadline that is today or later.",
   roleRequired: "Select a role: F&B inspector or store owner.",
