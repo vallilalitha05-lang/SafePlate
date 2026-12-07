@@ -11,6 +11,7 @@ import { ItemStatusBadges, ReviewOutcome } from "@/components/dashboard/item-sta
 import { settledLabel, sortByDeadline } from "@/lib/deadlines";
 import { DeadlineBadge } from "@/components/dashboard/deadline-badge";
 import { createClient } from "@/lib/supabase/server";
+import { LocalDateTime } from "@/components/ui/local-date-time";
 
 type TicketRow = {
   id: string;
@@ -71,7 +72,7 @@ export default async function OwnerTicketPage({ params }: { params: Promise<{ ti
     <Card className="mt-6">
       <CardHeader>
         <div className="flex flex-wrap items-center justify-between gap-2"><CardTitle className="flex items-center gap-2"><TicketCheck className="h-5 w-5 text-primary" />{storeName(ticket.stores)}</CardTitle><Badge>{ticket.status}</Badge></div>
-        <CardDescription>Issued {new Date(ticket.created_at).toLocaleDateString()}. Issues are listed by remediation deadline, soonest first. Upload a photo showing each flagged issue has been fixed and submit it for inspector review.</CardDescription>
+        <CardDescription>Issued <LocalDateTime value={ticket.created_at} dateOnly />. Issues are listed by remediation deadline, soonest first. Upload a photo showing each flagged issue has been fixed and submit it for inspector review.</CardDescription>
       </CardHeader>
       <CardContent>
         <ul className="space-y-4">{sortByDeadline(ticket.flagged_items).map((item, index) => {
@@ -89,7 +90,7 @@ export default async function OwnerTicketPage({ params }: { params: Promise<{ ti
             {isOpen && !pendingReview && !resolved && !reInspection && <OverdueNotice deadline={item.remediation_deadline} />}
             <ReviewOutcome item={item} />
             {item.evidence_photo_path && <div className="mt-3 rounded-md bg-muted/60 p-3 text-sm">
-              <p><span className="font-medium">{wasSentBack(item) || reInspection ? "Previous evidence" : "Evidence submitted"}</span>{item.evidence_submitted_at ? ` ${new Date(item.evidence_submitted_at).toLocaleString()}` : ""}</p>
+              <p><span className="font-medium">{wasSentBack(item) || reInspection ? "Previous evidence" : "Evidence submitted"}</span>{item.evidence_submitted_at && <> <LocalDateTime value={item.evidence_submitted_at} /></>}</p>
               {item.evidence_note && <p className="mt-1 text-muted-foreground">{item.evidence_note}</p>}
               {evidencePhoto && <a className="mt-2 inline-flex items-center gap-2 font-medium text-primary underline-offset-4 hover:underline" href={evidencePhoto} target="_blank" rel="noreferrer"><ImageIcon className="h-4 w-4" />View submitted evidence</a>}
             </div>}

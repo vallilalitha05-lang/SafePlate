@@ -65,3 +65,10 @@ describe("store switcher", () => {
     expect(forStore(tickets, undefined)).toHaveLength(3);
   });
 });
+
+describe("linkStoreErrorMessage after the 404 change", () => {
+  // AC3.2 — the database now reports an unknown licence as PT404 (HTTP 404)
+  it("explains an unknown licence number reported as PT404", () => {
+    expect(linkStoreErrorMessage({ code: "PT404", message: "No store is registered under licence number X" })).toMatch(/no store is registered/i);
+  });
+});

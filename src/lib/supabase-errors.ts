@@ -2,6 +2,7 @@
 export function linkStoreErrorMessage(error: { code?: string; message?: string } | null | undefined): string {
   switch (error?.code) {
     case "P0002":
+    case "PT404": // 404 from the database since migration 20261210000000
       return "No store is registered under that licence number. Check the number on your food business licence.";
     case "42501":
       return error.message?.includes("another owner")
