@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarClock, CheckCircle2, CircleAlert, ClipboardCheck, ImagePlus, LoaderCircle, MapPin } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { CalendarClock, CheckCircle2, CircleAlert, ClipboardCheck, ImagePlus, LoaderCircle, MapPin, Trash2 } from "lucide-react";
+import { LocalDateTime } from "@/components/ui/local-date-time";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -10,7 +12,10 @@ import { createClient } from "@/lib/supabase/client";
 import { localToday } from "@/lib/deadlines";
 import { findUnmarkedItems, validateInspectionSubmit, validatePhoto } from "@/lib/validation";
 
-type Store = { id: string; name: string; address: string | null; operating_status?: string };
+type Store = { id: string; name: string; address: string | null; license_number?: string | null; operating_status?: string; linked?: boolean };
+/** An inspection that has been started but not submitted yet (AC4.1). */
+export type InProgressInspection = { id: string; store_id: string; created_at: string };
+type ActiveInspection = { id: string; storeId: string; startedAt: string; inspectorName: string };
 
 const checklistItems = [
   "Food is stored at safe temperatures",
@@ -22,8 +27,12 @@ const checklistItems = [
 type Result = "pass" | "fail";
 type ChecklistResponse = { result?: Result; comment: string; deadline?: string; photo?: File };
 
-export function InspectionChecklist({ stores }: { stores: Store[] }) {
+export function InspectionChecklist({ stores, inProgress = [], inspectorName }: { stores: Store[]; inProgress?: InProgressInspection[]; inspectorName?: string | null }) {
+  const router = useRouter();
   const [selectedStoreId, setSelectedStoreId] = useState<string>();
+  const [inspection, setInspection] = useState<ActiveInspection>();
+  const [isStarting, setIsStarting] = useState(false);
+  const inProgressByStore = new Map(inProgress.map((entry) => [entry.store_id, entry]));
   const [responses, setResponses] = useState<Record<string, ChecklistResponse>>({});
   const [notes, setNotes] = useState("");
   const [status, setStatus] = useState<string>();
@@ -60,13 +69,55 @@ export function InspectionChecklist({ stores }: { stores: Store[] }) {
     setStatus(undefined);
   }
 
+  // AC4.1: selecting a store starts an inspection, recorded as "in progress"
+  // with today's date and the inspector, or resumes the one already open.
+  async function startInspection(store: Store) {
+    setStatus(undefined);
+    if (store.linked === false) {
+      setSelectedStoreId(undefined);
+      setInspection(undefined);
+      setStatus(`${store.name} has not been linked by its owner yet, so a ticket could not be delivered. Ask the owner to link licence ${store.license_number ?? ""} first.`);
+      return;
+    }
+    if (inspection?.storeId === store.id) return;
+    setSelectedStoreId(store.id);
+    setInspection(undefined);
+    setResponses({});
+    setNotes("");
+    setIsStarting(true);
+    const { data, error } = await createClient().rpc("start_inspection", { p_store_id: store.id });
+    setIsStarting(false);
+    if (error || !data) {
+      setStatus(error?.code === "P0001" || error?.code === "22023" ? error.message : "We could not start this inspection. Please try again.");
+      return;
+    }
+    const started = data as { id: string; started_at: string; inspector_name?: string };
+    setInspection({ id: started.id, storeId: store.id, startedAt: started.started_at, inspectorName: started.inspector_name ?? inspectorName ?? "you" });
+  }
+
+  async function discardInspection() {
+    if (!inspection) return;
+    setIsPending(true);
+    const { error } = await createClient().rpc("discard_inspection", { p_inspection_id: inspection.id });
+    setIsPending(false);
+    if (error) { setStatus("We could not discard this inspection. Please try again."); return; }
+    setInspection(undefined);
+    setSelectedStoreId(undefined);
+    setResponses({});
+    setNotes("");
+    setStatus("Inspection discarded.");
+    router.refresh();
+  }
+
   async function submitInspection() {
-    const check = validateInspectionSubmit({ storeId: selectedStoreId, items: checklistItems, responses, today: localToday() });
+    const check = validateInspectionSubmit({ storeId: inspection ? selectedStoreId : undefined, items: checklistItems, responses, today: localToday() });
     if (!check.valid || !overallStatus) {
       setStatus(check.valid ? "Mark every checklist item before submitting." : check.message);
       return;
     }
 
+    const active = inspection;
+    if (!active) return;
     setStatus(undefined);
     setIsPending(true);
     const supabase = createClient();
@@ -93,19 +144,24 @@ export function InspectionChecklist({ stores }: { stores: Store[] }) {
         return { item, result: response.result, comment: response.comment.trim() || null, remediation_deadline: response.deadline ?? null, photo_path: photoPath };
       }));
 
-      const { error } = await supabase.from("inspections").insert({
-        store_id: selectedStoreId,
-        checklist,
-        overall_status: overallStatus,
-        notes: notes.trim() || null,
+      // The database records the result, closes the in-progress inspection
+      // and raises a ticket for failed items in one transaction.
+      const { error } = await supabase.rpc("submit_inspection", {
+        p_inspection_id: active.id,
+        p_checklist: checklist,
+        p_notes: notes.trim() || null,
       });
       if (error) throw error;
 
       setResponses({});
       setNotes("");
+      setInspection(undefined);
+      setSelectedStoreId(undefined);
       setStatus("Inspection saved. You can begin another checklist when ready.");
-    } catch {
-      setStatus("We could not save this inspection. Please try again.");
+      router.refresh();
+    } catch (error) {
+      const code = (error as { code?: string } | null)?.code;
+      setStatus(code === "22023" || code === "P0001" ? (error as { message: string }).message : "We could not save this inspection. Please try again.");
     } finally {
       setIsPending(false);
     }
@@ -119,8 +175,9 @@ export function InspectionChecklist({ stores }: { stores: Store[] }) {
     <Card className="h-fit">
       <CardHeader><CardTitle className="text-base">1. Select a store</CardTitle><CardDescription>Choose the food business you are visiting.</CardDescription></CardHeader>
       <CardContent className="space-y-3">
-        {stores.map((store) => <Button key={store.id} type="button" variant="outline" onClick={() => { setSelectedStoreId(store.id); setStatus(undefined); }} className={`h-auto w-full justify-start rounded-lg p-4 text-left ${selectedStoreId === store.id ? "border-primary bg-accent" : "bg-background hover:bg-muted"}`}>
-          <span className="flex items-center gap-2 font-medium">{store.name}{store.operating_status === "suspended" && <span className="rounded-full bg-destructive px-2 py-0.5 text-xs font-semibold text-white">Suspended</span>}</span>
+        {stores.map((store) => <Button key={store.id} type="button" variant="outline" disabled={isStarting || isPending} onClick={() => startInspection(store)} className={`h-auto w-full flex-col items-start justify-start rounded-lg p-4 text-left ${selectedStoreId === store.id ? "border-primary bg-accent" : "bg-background hover:bg-muted"}`}>
+          <span className="flex flex-wrap items-center gap-2 font-medium">{store.name}{store.operating_status === "suspended" && <span className="rounded-full bg-destructive px-2 py-0.5 text-xs font-semibold text-white">Suspended</span>}{inProgressByStore.has(store.id) && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">In progress</span>}{store.linked === false && <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">Not linked by owner</span>}</span>
+          {store.license_number && <span className="mt-1 text-xs text-muted-foreground">Licence {store.license_number}</span>}
           {store.address && <span className="mt-1 flex items-center gap-1 text-sm text-muted-foreground"><MapPin className="h-3.5 w-3.5" />{store.address}</span>}
         </Button>)}
       </CardContent>
@@ -129,7 +186,12 @@ export function InspectionChecklist({ stores }: { stores: Store[] }) {
     <Card>
       <CardHeader><CardTitle className="text-base">2. Digital inspection checklist</CardTitle><CardDescription>{selectedStore ? `Recording inspection results for ${selectedStore.name}.` : "Select a store to begin recording results."}</CardDescription></CardHeader>
       <CardContent className="space-y-5">
-        {checklistItems.map((item, index) => <div key={item} className={`space-y-3 rounded-lg border p-4 ${responses[item]?.result === "fail" ? "border-destructive/50 bg-destructive/5" : ""}`}>
+        {isStarting && <p className="flex items-center gap-2 text-sm text-muted-foreground"><LoaderCircle className="h-4 w-4 animate-spin" />Starting inspection…</p>}
+        {inspection && <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <p><span className="font-semibold">In progress</span> · Started <LocalDateTime value={inspection.startedAt} /> by {inspection.inspectorName}</p>
+          <Button type="button" size="sm" variant="ghost" onClick={discardInspection} disabled={isPending}><Trash2 className="h-4 w-4" />Discard</Button>
+        </div>}
+        {inspection && checklistItems.map((item, index) => <div key={item} className={`space-y-3 rounded-lg border p-4 ${responses[item]?.result === "fail" ? "border-destructive/50 bg-destructive/5" : ""}`}>
           <div className="flex items-start gap-3"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold">{index + 1}</span><p className="pt-0.5 text-sm font-medium">{item}</p></div>
           <div className="flex flex-wrap gap-2 pl-9">
             <Button type="button" size="sm" variant={responses[item]?.result === "pass" ? "default" : "outline"} onClick={() => setResult(item, "pass")}><CheckCircle2 className="h-4 w-4" />Pass</Button>
@@ -142,9 +204,9 @@ export function InspectionChecklist({ stores }: { stores: Store[] }) {
             <div className="space-y-2"><Label htmlFor={`photo-${index}`} className="flex items-center gap-2"><ImagePlus className="h-4 w-4" />Photo <span className="text-muted-foreground">(optional, JPEG, PNG, or WebP; max 5 MB)</span></Label><Input id={`photo-${index}`} type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => setPhoto(item, event.target.files?.[0])} />{responses[item]?.photo && <p className="text-sm text-muted-foreground">Attached: {responses[item].photo?.name}</p>}</div>
           </div>}
         </div>)}
-        <div className="space-y-2"><Label htmlFor="inspection-notes">Inspection notes <span className="text-muted-foreground">(optional)</span></Label><Input id="inspection-notes" value={notes} onChange={(event) => setNotes(event.target.value)} maxLength={1000} placeholder="Add context for the store owner" /></div>
-        {status && <p role="status" aria-live="polite" className={`rounded-md border px-3 py-2 text-sm ${status.startsWith("Inspection saved") ? "border-primary/20 bg-primary/10 text-primary" : "border-destructive/20 bg-destructive/10 text-destructive"}`}>{status}</p>}
-        <Button type="button" onClick={submitInspection} disabled={isPending || !selectedStoreId}>{isPending ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <ClipboardCheck className="h-4 w-4" />}{isPending ? "Saving inspection…" : "Submit inspection"}{overallStatus === "fail" ? " — failed items recorded" : ""}</Button>
+        {inspection && <div className="space-y-2"><Label htmlFor="inspection-notes">Inspection notes <span className="text-muted-foreground">(optional)</span></Label><Input id="inspection-notes" value={notes} onChange={(event) => setNotes(event.target.value)} maxLength={1000} placeholder="Add context for the store owner" /></div>}
+        {status && <p role="status" aria-live="polite" className={`rounded-md border px-3 py-2 text-sm ${status.startsWith("Inspection saved") || status === "Inspection discarded." ? "border-primary/20 bg-primary/10 text-primary" : "border-destructive/20 bg-destructive/10 text-destructive"}`}>{status}</p>}
+        <Button type="button" onClick={submitInspection} disabled={isPending || isStarting || !inspection}>{isPending ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <ClipboardCheck className="h-4 w-4" />}{isPending ? "Saving inspection…" : "Submit inspection"}{overallStatus === "fail" ? " — failed items recorded" : ""}</Button>
       </CardContent>
     </Card>
   </div>;

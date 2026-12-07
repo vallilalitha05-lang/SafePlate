@@ -325,6 +325,29 @@ which shows the same trends, inspections and suspension record as story 20.
 | Unknown or invalid store ID | Same authorization error for owners (no probing). | **MAN-21.3:** As Owner A open `/owner/stores/00000000-0000-0000-0000-000000000000`. | **Not authorized**, identical to MAN-21.2. |
 | Inspector access unchanged | Inspectors still get any store (story 20). | **MAN-21.4:** Repeat MAN-20.1. | Unchanged. |
 
+## Sprint 3: closed acceptance-criteria gaps
+
+**Production code:** `supabase/migrations/20261208000000_sprint3_gap_fixes.sql`
+(`register_store_license`, `link_store_by_license`, `start_inspection`,
+`submit_inspection`, `discard_inspection`, updated `get_store_inspection_history`),
+`src/components/auth/register-form.tsx`, `src/components/dashboard/store-link-form.tsx`,
+`src/components/dashboard/register-store-form.tsx`,
+`src/components/dashboard/inspection-checklist.tsx`, `src/components/dashboard/workspace.tsx`,
+`src/app/owner/page.tsx`, `src/app/inspector/page.tsx`, `src/app/owner/tickets/[ticketId]/page.tsx`.
+
+| AC | Test case | Expected result |
+| --- | --- | --- |
+| AC1.1 / AC1.2 | **MAN-S3-1.1:** Register a new inspector, then a new store owner (email confirmation off). | Each lands on their workspace with “You have registered as an F&B inspector / a store owner. Your account is ready.” With confirmation on, the form shows the same confirmation and asks the person to confirm their email. |
+| AC1.7 | **MAN-S3-1.7:** Open `/register`, fill every field but choose no role, submit. | No account is created; “Select a role: F&B inspector or store owner.” No role is preselected. |
+| AC3.1 | **MAN-S3-3.1:** As an inspector, register licence `FB-10234` (“Harbor Bakery”) under **Register a licensed store**. As Owner A, enter `fb 10234` under **Link a store**. | “Harbor Bakery is now linked to your account.” The store shows on Owner A’s dashboard with “Licence FB-10234”. |
+| AC3.2 | **MAN-S3-3.2:** As Owner A, enter licence `NOPE-999`. | Not linked; “No store is registered under that licence number…” |
+| AC3.3 | **MAN-S3-3.3:** As Owner B, enter `FB-10234`. | Not linked; “That store is already linked to another owner’s account.” |
+| AC3.4 | **MAN-S3-3.4:** As Owner A with two linked stores that both have tickets, use **Viewing:** to choose each store, then **All stores**. | Tickets and fix priorities show only the chosen store; the chosen store is highlighted; **All stores** shows both. |
+| AC4.1 | **MAN-S3-4.1:** As an inspector select a linked store. In the SQL editor run `select status, overall_status, inspector_id, created_at from inspections where status = 'in_progress';`. | The checklist opens unmarked with “In progress · Started <date> by <inspector>”. One `in_progress` row exists with the date and inspector and no result. Selecting the store again resumes it; **Discard** removes it; submitting turns it `submitted` and raises any ticket. |
+| AC4.1 | **MAN-S3-4.1b:** Select a store registered by licence that no owner has linked. | No inspection starts; the inspector is told the owner has not linked the store yet. |
+| AC4.1 | **MAN-S3-4.1c:** As the store owner, open the store’s inspection history while an inspection is in progress. | The in-progress inspection is not listed. |
+| AC11.2 | **MAN-S3-11.2:** Submit a failed item with a comment and no photo; open it as the owner (dashboard and ticket page). | The comment shows with “No photo attached”. |
+
 ## Automated tests (Vitest)
 
 Run `pnpm test` (or `pnpm test:watch`). Tests live in `src/lib/__tests__/` and
@@ -356,6 +379,11 @@ code. `shouldFlagOverdue` and `allItemsResolved` mirror the database rules in
 | 17 Flag overdue issues | 17.1 | `deadlines.test.ts › shouldFlagOverdue` | `flags an expired item with no evidence` | Deadline passed, no evidence, not resolved. Expected: true. |
 | 17 Flag overdue issues | 17.2 | `deadlines.test.ts › shouldFlagOverdue` | `does not flag an item with evidence already submitted` | Deadline passed, evidence submitted before the deadline. Expected: false. |
 | 17 Flag overdue issues | 17.3 | `deadlines.test.ts › shouldFlagOverdue` | `does not flag a resolved item` | Status "resolved", deadline passed. Expected: false. |
+| 1 Register with a role | 1.7 | `sprint3.test.ts › validateRole` | `rejects a registration with no role selected` | `undefined` → { valid: false } with “Select a role”. |
+| 1 Register with a role | 1.1 / 1.2 | `sprint3.test.ts › registrationSuccessMessage` | `names the role the account was registered with` | inspector / store owner → message naming that role. |
+| 3 Link account to store | 3.1 / 3.2 | `sprint3.test.ts › validateLicenseNumber` | `normalizes spacing and case…`, `rejects malformed licence numbers…` | " fb-10234 " → valid; "", "x", "' OR 1=1--" → invalid. |
+| 3 Link account to store | 3.2 / 3.3 | `sprint3.test.ts › linkStoreErrorMessage` | `explains an unknown licence number`, `explains a store already linked to another owner` | P0002 → “No store is registered…”; 42501 → “…another owner…”. |
+| 3 Link account to store | 3.4 | `sprint3.test.ts › store switcher` | `shows only the selected store's tickets`, `shows every store when…` | Selected store → its tickets only; unknown store → all tickets. |
 
 ### Other automated tests (boundary cases)
 

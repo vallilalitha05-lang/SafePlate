@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft, ImageIcon, ShieldAlert, TicketCheck } from "lucide-react";
+import { ArrowLeft, ImageIcon, ImageOff, ShieldAlert, TicketCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EvidenceUploadForm } from "@/components/dashboard/evidence-upload-form";
@@ -85,6 +85,7 @@ export default async function OwnerTicketPage({ params }: { params: Promise<{ ti
             {item.comment && <p className="mt-1 text-sm text-muted-foreground">{item.comment}</p>}
             <DeadlineBadge className="mt-2" deadline={item.remediation_deadline} settled={settledLabel(item)} />
             {inspectionPhoto && <a className="mt-2 inline-flex items-center gap-2 text-sm font-medium text-primary underline-offset-4 hover:underline" href={inspectionPhoto} target="_blank" rel="noreferrer"><ImageIcon className="h-4 w-4" />View inspection photo</a>}
+            {!item.photo_path && <p className="mt-2 inline-flex items-center gap-2 text-sm text-muted-foreground"><ImageOff className="h-4 w-4" />No photo attached</p>}
             {isOpen && !pendingReview && !resolved && !reInspection && <OverdueNotice deadline={item.remediation_deadline} />}
             <ReviewOutcome item={item} />
             {item.evidence_photo_path && <div className="mt-3 rounded-md bg-muted/60 p-3 text-sm">
