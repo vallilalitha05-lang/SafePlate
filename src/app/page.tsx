@@ -1,5 +1,7 @@
 import { BriefcaseBusiness } from "lucide-react";
 import { LoginForm } from "@/components/auth/login-form";
+import { DemoLogin } from "@/components/auth/demo-login";
+import { availableDemoRoles } from "@/lib/demo";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default function Home() {
@@ -11,7 +13,7 @@ export default function Home() {
           <CardTitle className="text-2xl">Welcome back</CardTitle>
           <CardDescription>Sign in to continue to your workspace.</CardDescription>
         </CardHeader>
-        <CardContent><LoginForm /></CardContent>
+        <CardContent><LoginForm /><DemoLogin roles={availableDemoRoles()} /></CardContent>
       </Card>
     </main>
   );

@@ -16,5 +16,6 @@ export async function getViewer() {
     .single();
 
   if (!profile || (profile.role !== "inspector" && profile.role !== "store_owner")) redirect("/");
-  return profile as { full_name: string | null; role: AppRole };
+  const email = typeof claimsData?.claims?.email === "string" ? claimsData.claims.email : null;
+  return { ...(profile as { full_name: string | null; role: AppRole }), email };
 }

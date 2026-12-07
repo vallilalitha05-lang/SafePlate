@@ -42,7 +42,7 @@ type RemediationTicket = {
   stores: StoreRelation;
 };
 
-export function Workspace({ role, name, stores = [], tickets = [], notifications = [], suspensions = [], photoUrls = {}, registered = false, selectedStoreId, summary = [], children }: { role: AppRole; name: string | null; stores?: LinkedStore[]; tickets?: RemediationTicket[]; notifications?: NotificationView[]; suspensions?: ActiveSuspension[]; photoUrls?: Record<string, string>; registered?: boolean; selectedStoreId?: string; summary?: SummaryCard[]; children?: ReactNode }) {
+export function Workspace({ role, name, stores = [], tickets = [], notifications = [], suspensions = [], photoUrls = {}, registered = false, selectedStoreId, summary = [], demo = false, children }: { role: AppRole; name: string | null; stores?: LinkedStore[]; tickets?: RemediationTicket[]; notifications?: NotificationView[]; suspensions?: ActiveSuspension[]; photoUrls?: Record<string, string>; registered?: boolean; selectedStoreId?: string; summary?: SummaryCard[]; demo?: boolean; children?: ReactNode }) {
   const isInspector = role === "inspector";
   const priorities = tickets
     .filter((ticket) => ticket.status === "open")
@@ -59,7 +59,7 @@ export function Workspace({ role, name, stores = [], tickets = [], notifications
   const description = isInspector ? "Run inspections, review evidence store owners submit, and decide whether flagged issues are resolved." : "Follow your store's inspections and prepare evidence for resolved findings.";
 
   return <main className="min-h-screen bg-muted/40">
-    <header className="border-b bg-background"><div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4"><div className="flex items-center gap-3"><div className="rounded-lg bg-primary p-2 text-primary-foreground"><Icon className="h-5 w-5" /></div><span className="font-semibold">SafePlate</span><Badge>{isInspector ? "Inspector" : "Store owner"}</Badge></div><form action={signOut}><Button variant="ghost" size="sm"><LogOut className="h-4 w-4" />Sign out</Button></form></div></header>
+    <header className="border-b bg-background"><div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4"><div className="flex items-center gap-3"><div className="rounded-lg bg-primary p-2 text-primary-foreground"><Icon className="h-5 w-5" /></div><span className="font-semibold">SafePlate</span><Badge>{isInspector ? "Inspector" : "Store owner"}</Badge>{demo && <span title="A shared demo account: anyone using the demo sees and changes the same data." className="rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800">Demo account</span>}</div><form action={signOut}><Button variant="ghost" size="sm"><LogOut className="h-4 w-4" />Sign out</Button></form></div></header>
     <section className="mx-auto max-w-6xl px-6 py-12">
       <p className="text-sm font-medium text-primary">Welcome back{name ? `, ${name}` : ""}</p>
       <h1 className="mt-2 text-3xl font-semibold tracking-tight">{title}</h1>
