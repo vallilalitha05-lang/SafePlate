@@ -221,6 +221,30 @@ describe("Stories 4–9: InspectionChecklist", () => {
     expect(storageBucket.remove).toHaveBeenCalledWith([storageBucket.upload.mock.calls[0][0]]);
   });
 
+  it("resizes a large photo for a failed item before uploading it", async () => {
+    vi.stubGlobal("createImageBitmap", vi.fn(async () => ({ width: 4032, height: 3024, close: vi.fn() })));
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(() => ({ fillStyle: "", fillRect: vi.fn(), drawImage: vi.fn() }) as unknown as CanvasRenderingContext2D);
+    vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation((callback) => callback(new Blob([new Uint8Array(900 * 1024)], { type: "image/jpeg" })));
+    try {
+      const user = userEvent.setup(); render(<InspectionChecklist stores={stores} />);
+      await start(user);
+      for (const button of screen.getAllByRole("button", { name: "Pass" }).slice(1)) await user.click(button);
+      await user.click(screen.getAllByRole("button", { name: "Fail" })[0]);
+      await user.type(screen.getByLabelText(/Comment/), "Fridge at 9°C");
+      await user.type(screen.getByLabelText(/Remediation deadline/), "2099-01-31");
+      await user.upload(screen.getByLabelText(/Photo/), new File([new Uint8Array(9 * 1024 * 1024)], "fridge.png", { type: "image/png" }));
+      expect(await screen.findByText("Attached: fridge.jpg · 900 KB (resized from 9.0 MB)")).toBeInTheDocument();
+      await user.click(screen.getByRole("button", { name: /Submit inspection/ }));
+      await screen.findByText(/Inspection saved/);
+      const [path, uploaded] = storageBucket.upload.mock.calls[0];
+      expect(path).toMatch(/^user-1\/.+\.jpg$/);
+      expect((uploaded as File).type).toBe("image/jpeg");
+    } finally {
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    }
+  });
+
   it("discards an in-progress inspection", async () => {
     const user = userEvent.setup(); render(<InspectionChecklist stores={stores} />);
     await start(user);

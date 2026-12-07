@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarClock, CheckCircle2, CircleAlert, ClipboardCheck, ImagePlus, LoaderCircle, MapPin, Trash2 } from "lucide-react";
 import { LocalDateTime } from "@/components/ui/local-date-time";
@@ -9,9 +9,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { createClient } from "@/lib/supabase/client";
-import { removeUnusedPhotos } from "@/lib/photos";
+import { preparePhoto, removeUnusedPhotos } from "@/lib/photos";
 import { localToday } from "@/lib/deadlines";
-import { findUnmarkedItems, validateInspectionSubmit, validatePhoto } from "@/lib/validation";
+import { findUnmarkedItems, validateInspectionSubmit } from "@/lib/validation";
 
 type Store = { id: string; name: string; address: string | null; license_number?: string | null; operating_status?: string; linked?: boolean };
 /** An inspection that has been started but not submitted yet (AC4.1). */
@@ -26,7 +26,7 @@ const checklistItems = [
 ] as const;
 
 type Result = "pass" | "fail";
-type ChecklistResponse = { result?: Result; comment: string; deadline?: string; photo?: File };
+type ChecklistResponse = { result?: Result; comment: string; deadline?: string; photo?: File; photoDescription?: string };
 
 export function InspectionChecklist({ stores, inProgress = [], inspectorName }: { stores: Store[]; inProgress?: InProgressInspection[]; inspectorName?: string | null }) {
   const router = useRouter();
@@ -38,6 +38,9 @@ export function InspectionChecklist({ stores, inProgress = [], inspectorName }: 
   const [notes, setNotes] = useState("");
   const [status, setStatus] = useState<string>();
   const [isPending, setIsPending] = useState(false);
+  const [preparingPhotos, setPreparingPhotos] = useState<Record<string, boolean>>({});
+  const latestPhotoChoice = useRef<Record<string, number>>({});
+  const isPreparingPhoto = Object.values(preparingPhotos).some(Boolean);
   const selectedStore = stores.find((store) => store.id === selectedStoreId);
   const unmarkedItems = findUnmarkedItems(checklistItems, responses);
   const complete = unmarkedItems.length === 0;
@@ -60,14 +63,31 @@ export function InspectionChecklist({ stores, inProgress = [], inspectorName }: 
     setStatus(undefined);
   }
 
-  function setPhoto(item: string, file: File | undefined) {
-    const photoCheck = file ? validatePhoto(file) : undefined;
-    if (photoCheck && !photoCheck.valid) {
-      setStatus(photoCheck.message);
+  // Large photos are resized in the browser before upload.
+  async function setPhoto(item: string, file: File | undefined) {
+    const choice = (latestPhotoChoice.current[item] ?? 0) + 1;
+    latestPhotoChoice.current[item] = choice;
+    setStatus(undefined);
+    if (!file) {
+      setResponses((current) => ({ ...current, [item]: { ...current[item], comment: current[item]?.comment ?? "", photo: undefined, photoDescription: undefined } }));
       return;
     }
-    setResponses((current) => ({ ...current, [item]: { ...current[item], comment: current[item]?.comment ?? "", photo: file } }));
-    setStatus(undefined);
+    setPreparingPhotos((current) => ({ ...current, [item]: true }));
+    try {
+      const prepared = await preparePhoto(file);
+      if (latestPhotoChoice.current[item] !== choice) return; // a newer photo was chosen meanwhile
+      if (!prepared.valid) {
+        setStatus(prepared.message);
+        return;
+      }
+      // Only keep the photo if the item is still marked as failed.
+      setResponses((current) => current[item]?.result !== "fail" ? current : ({
+        ...current,
+        [item]: { ...current[item], comment: current[item]?.comment ?? "", photo: prepared.file, photoDescription: prepared.description },
+      }));
+    } finally {
+      if (latestPhotoChoice.current[item] === choice) setPreparingPhotos((current) => ({ ...current, [item]: false }));
+    }
   }
 
   // AC4.1: selecting a store starts an inspection, recorded as "in progress"
@@ -206,12 +226,12 @@ export function InspectionChecklist({ stores, inProgress = [], inspectorName }: 
             <p className="text-sm text-destructive">A written comment is required for every failed item. Add a photo if useful.</p>
             <div className="space-y-2"><Label htmlFor={`comment-${index}`}>Comment <span className="text-destructive">(required)</span></Label><Input id={`comment-${index}`} value={responses[item]?.comment ?? ""} onChange={(event) => setComment(item, event.target.value)} maxLength={500} required aria-required="true" placeholder="Describe what needs attention" /></div>
             <div className="space-y-2"><Label htmlFor={`deadline-${index}`} className="flex items-center gap-2"><CalendarClock className="h-4 w-4" />Remediation deadline <span className="text-destructive">(required)</span></Label><Input id={`deadline-${index}`} type="date" min={localToday()} value={responses[item]?.deadline ?? ""} onChange={(event) => setDeadline(item, event.target.value)} required aria-required="true" /><p className="text-sm text-muted-foreground">The store owner must complete the fix by this date.</p></div>
-            <div className="space-y-2"><Label htmlFor={`photo-${index}`} className="flex items-center gap-2"><ImagePlus className="h-4 w-4" />Photo <span className="text-muted-foreground">(optional, JPEG, PNG, or WebP; max 5 MB)</span></Label><Input id={`photo-${index}`} type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => setPhoto(item, event.target.files?.[0])} />{responses[item]?.photo && <p className="text-sm text-muted-foreground">Attached: {responses[item].photo?.name}</p>}</div>
+            <div className="space-y-2"><Label htmlFor={`photo-${index}`} className="flex items-center gap-2"><ImagePlus className="h-4 w-4" />Photo <span className="text-muted-foreground">(optional, JPEG, PNG, or WebP; large photos are resized automatically)</span></Label><Input id={`photo-${index}`} type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => setPhoto(item, event.target.files?.[0])} />{preparingPhotos[item] ? <p className="flex items-center gap-2 text-sm text-muted-foreground"><LoaderCircle className="h-4 w-4 animate-spin" />Preparing photo…</p> : responses[item]?.photo && <p className="text-sm text-muted-foreground">Attached: {responses[item].photoDescription ?? responses[item].photo?.name}</p>}</div>
           </div>}
         </div>)}
         {inspection && <div className="space-y-2"><Label htmlFor="inspection-notes">Inspection notes <span className="text-muted-foreground">(optional)</span></Label><Input id="inspection-notes" value={notes} onChange={(event) => setNotes(event.target.value)} maxLength={1000} placeholder="Add context for the store owner" /></div>}
         {status && <p role="status" aria-live="polite" className={`rounded-md border px-3 py-2 text-sm ${status.startsWith("Inspection saved") || status === "Inspection discarded." ? "border-primary/20 bg-primary/10 text-primary" : "border-destructive/20 bg-destructive/10 text-destructive"}`}>{status}</p>}
-        <Button type="button" onClick={submitInspection} disabled={isPending || isStarting || !inspection}>{isPending ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <ClipboardCheck className="h-4 w-4" />}{isPending ? "Saving inspection…" : "Submit inspection"}{overallStatus === "fail" ? " — failed items recorded" : ""}</Button>
+        <Button type="button" onClick={submitInspection} disabled={isPending || isStarting || isPreparingPhoto || !inspection}>{isPending ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <ClipboardCheck className="h-4 w-4" />}{isPending ? "Saving inspection…" : "Submit inspection"}{overallStatus === "fail" ? " — failed items recorded" : ""}</Button>
       </CardContent>
     </Card>
   </div>;
