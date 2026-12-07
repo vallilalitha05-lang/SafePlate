@@ -19,7 +19,35 @@ export const messages = {
   photoSize: "Photos must be 5 MB or smaller.",
   deadlineRequired: "Set a remediation deadline.",
   deadlineInPast: "Choose a remediation deadline that is today or later.",
+  roleRequired: "Select a role: F&B inspector or store owner.",
+  licenseInvalid: "Enter a licence number of 3 to 40 letters, digits or dashes (for example FB-10234).",
 } as const;
+
+export type RegistrationRole = "inspector" | "store_owner";
+
+// AC1.7 — Register with a role: a role must be chosen; there is no default.
+export function validateRole(role: string | null | undefined): ValidationResult {
+  return role === "inspector" || role === "store_owner" ? ok : fail(messages.roleRequired);
+}
+
+// AC1.1 / AC1.2 — Register with a role: the confirmation shown after registering.
+export function registrationSuccessMessage(role: RegistrationRole, needsEmailConfirmation: boolean): string {
+  const account = role === "inspector" ? "an F&B inspector" : "a store owner";
+  return needsEmailConfirmation
+    ? `You have registered as ${account}. Check your inbox to confirm your email, then sign in.`
+    : `You have registered as ${account}. Welcome to SafePlate.`;
+}
+
+// AC3.1 / AC3.2 — Link account to store: licence numbers are compared without
+// spaces and case, e.g. " fb 10234 " and "FB10234" are the same licence.
+export function normalizeLicenseNumber(value: string | null | undefined): string {
+  return (value ?? "").trim().replace(/\s+/g, "").toUpperCase();
+}
+
+const licensePattern = /^[A-Z0-9][A-Z0-9-]{2,39}$/;
+export function validateLicenseNumber(value: string | null | undefined): ValidationResult {
+  return licensePattern.test(normalizeLicenseNumber(value)) ? ok : fail(messages.licenseInvalid);
+}
 
 // AC1.4 — Register with a role: password rules.
 export function validatePassword(password: string): ValidationResult {
