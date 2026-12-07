@@ -3,6 +3,7 @@ import { getViewer } from "@/lib/auth";
 import { Workspace } from "@/components/dashboard/workspace";
 import { InspectionChecklist, type InProgressInspection } from "@/components/dashboard/inspection-checklist";
 import { RegisterStoreForm } from "@/components/dashboard/register-store-form";
+import type { SummaryCard } from "@/components/dashboard/summary-cards";
 import { EvidenceReviewQueue, type ReviewQueueEntry } from "@/components/dashboard/evidence-review-queue";
 import { FollowUpInspections, type ScheduledFollowUp } from "@/components/dashboard/follow-up-inspections";
 import { InspectorNotifications } from "@/components/dashboard/inspector-notifications";
@@ -73,14 +74,21 @@ export default async function InspectorPage({ searchParams }: { searchParams: Pr
   }));
   const photoUrls: Record<string, string> = Object.fromEntries(signed.flat());
 
-  return <Workspace role={viewer.role} name={viewer.full_name} registered={params.registered === "1"}>
+  const inProgress = (inProgressRows ?? []) as InProgressInspection[];
+  const summary: SummaryCard[] = [
+    { title: "Evidence to review", value: String(queue.length), detail: queue.length === 0 ? "No store owner is waiting on you." : "Fixes submitted by store owners, oldest first.", href: "#evidence-review", linkLabel: "Review evidence" },
+    { title: "Overdue issues", value: String(overdue.length), detail: overdue.length === 0 ? "Every open issue is within its deadline." : "Issues past their deadline with no evidence.", href: "#overdue-issues", linkLabel: "See overdue issues" },
+    { title: "Inspections in progress", value: String(inProgress.length), detail: `${stores.length} store${stores.length === 1 ? "" : "s"} on record. Pick one to start or resume a checklist.`, href: "#start-inspection", linkLabel: "Go to the checklist" },
+  ];
+
+  return <Workspace role={viewer.role} name={viewer.full_name} registered={params.registered === "1"} summary={summary}>
     {notifications.length > 0 && <section className="mt-8"><InspectorNotifications notifications={notifications} /></section>}
-    <section className="mt-8"><OverdueIssues entries={overdue} /></section>
+    <section id="overdue-issues" className="mt-8 scroll-mt-6"><OverdueIssues entries={overdue} /></section>
     <section className="mt-8"><StoreOperatingStatus activeStores={activeStores} suspensions={suspensions} /></section>
-    <section className="mt-8"><EvidenceReviewQueue entries={queue} photoUrls={photoUrls} /></section>
+    <section id="evidence-review" className="mt-8 scroll-mt-6"><EvidenceReviewQueue entries={queue} photoUrls={photoUrls} /></section>
     <section className="mt-8"><FollowUpInspections followUps={followUps} /></section>
-    <section className="mt-8"><StoreDirectory stores={stores} /></section>
+    <section id="store-history" className="mt-8 scroll-mt-6"><StoreDirectory stores={stores} /></section>
     <section className="mt-8"><RegisterStoreForm /></section>
-    <section className="mt-8"><InspectionChecklist stores={stores} inProgress={(inProgressRows ?? []) as InProgressInspection[]} inspectorName={viewer.full_name} /></section>
+    <section id="start-inspection" className="mt-8 scroll-mt-6"><InspectionChecklist stores={stores} inProgress={inProgress} inspectorName={viewer.full_name} /></section>
   </Workspace>;
 }
