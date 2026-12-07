@@ -31,6 +31,16 @@ The daily deadline check runs through `pg_cron` (job `safeplate-daily-deadline-c
 
 To try the full flow, register an inspector and a store owner, register a store under a licence number as the inspector, then link it as the owner with the same number.
 
+## Demo accounts
+
+For presentations and grading, the sign-in page can show **Try the demo** buttons that sign straight in to a shared inspector account and a shared store owner account. Workspaces signed in this way show a "Demo account" badge.
+
+1. Create the two accounts once (through Register, or reuse existing ones) and give the inspector at least one store to inspect.
+2. In Vercel → Project → Settings → Environment Variables, add `DEMO_LOGIN_ENABLED=true`, `DEMO_INSPECTOR_EMAIL`, `DEMO_INSPECTOR_PASSWORD`, `DEMO_OWNER_EMAIL` and `DEMO_OWNER_PASSWORD`, then redeploy.
+3. To turn the demo off, set `DEMO_LOGIN_ENABLED=false` (or remove it) and redeploy.
+
+The passwords are read only on the server and never sent to the browser. Anyone who can open the site can use the demo accounts while they are on, so keep only demo data in them.
+
 ## Deployment
 
 Vercel deploys `main` to production and every other branch to a preview. Add the two `NEXT_PUBLIC_SUPABASE_*` variables to the Vercel project. No service-role key is used.
