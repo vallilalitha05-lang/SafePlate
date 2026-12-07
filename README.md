@@ -52,8 +52,13 @@ Apply any new migration to the Supabase project before merging the code that nee
 | Command | What it does |
 | --- | --- |
 | `pnpm dev` | Runs the app locally. |
-| `pnpm test` | Runs the Vitest unit tests in `src/lib/__tests__/`. |
+| `pnpm test` | Runs all Vitest unit tests (database, helpers and screens). |
+| `pnpm test:watch` | Re-runs affected tests whenever a file is saved. |
 | `pnpm lint` | Runs ESLint. |
 | `pnpm build` | Builds for production (also type-checks). |
+
+Every pull request and every push to `main` runs the tests, lint, type check
+and build on GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)).
+A PR shows a red check if any of them fail.
 
 [TESTING.md](TESTING.md) maps each acceptance criterion to its automated or manual test.
