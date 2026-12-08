@@ -199,11 +199,12 @@ describe("Pages: who may open what", () => {
   });
 
   it("owner ticket page lists the ticket's items with an evidence upload form for its owner", async () => {
-    server.from.mockImplementation(() => query({ data: { id: ticketId, status: "open", owner_id: "user-1", created_at: "2026-11-16T00:00:00Z", stores: { name: "Corner Cafe" }, flagged_items: [item()] }, error: null }));
+    server.from.mockImplementation(() => query({ data: { id: ticketId, status: "open", owner_id: "user-1", store_id: storeId, inspection_id: "33333333-3333-4333-8333-333333333333", created_at: "2026-11-16T00:00:00Z", stores: { name: "Corner Cafe" }, flagged_items: [item()] }, error: null }));
     render(await OwnerTicketPage({ params: Promise.resolve({ ticketId }) }));
     expect(screen.getByText("Corner Cafe")).toBeInTheDocument();
     expect(screen.getByText("Handwash")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Submit for inspector review/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Printable inspection report/ })).toHaveAttribute("href", `/reports/${storeId}/33333333-3333-4333-8333-333333333333`);
   });
 
   it("sends inspectors away from owner pages and owners away from inspector pages", async () => {

@@ -369,6 +369,16 @@ which shows the same trends, inspections and suspension record as story 20.
 | Store picker search | **MAN-F.3:** With more than 5 stores, search above **1. Select a store** on the checklist. | The list narrows; a store already selected stays visible. With 5 or fewer stores no search box is shown. |
 | Owner ticket filters | **MAN-F.4:** As an owner, search tickets by store, issue (e.g. "fridge") or inspector comment, and select **Open**, **Overdue only** and **Resolved**. | Only matching tickets remain. Tickets with an overdue item show an **Overdue** badge and are the ones under **Overdue only**. |
 
+## Enhancement: printable inspection report
+
+**Production code:** `/reports/[storeId]/[inspectionId]` (`src/app/reports/...`), `buildInspectionReport` in `src/lib/report.ts`, `PrintButton`, print styles in `globals.css`. The page loads the inspection through `get_store_inspection_history`, so it has the same access rules as the history pages. Automated: `report.test.ts`, `inspection-report.test.tsx`.
+
+| Feature | Test case | Expected result |
+| --- | --- | --- |
+| Open a report | **MAN-R.1:** As an inspector, open any store's history and select **Printable report** on an inspection. As an owner, do the same from **Inspection history**, and from a ticket page via **Printable inspection report**. | The report shows the store, licence, address, PASSED/FAILED, items passed, inspection time, inspector, every checklist item with comment, fix-by date (and "extended from" if changed), each failed item's current status, notes and photos. |
+| Save as PDF | **MAN-R.2:** Select **Print / Save as PDF** and choose **Save as PDF**. | One Letter page with no buttons or navigation; colours are kept. The suggested file name is "Inspection report – <store> – <date>". |
+| Access | **MAN-R.3:** As Owner B, open the report link of Owner A's inspection. Change the inspection ID in the link to a random one. | **Not authorized** for Owner A's store; **Inspection not found** for the random ID. |
+
 ## Automated tests (Vitest)
 
 Run `pnpm test` (or `pnpm test:watch`). Tests live in `src/lib/__tests__/` and
