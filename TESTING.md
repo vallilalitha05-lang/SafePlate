@@ -16,6 +16,15 @@ criteria are numbered as in the Sprint 3 report; the coverage table below maps e
 against production or a local build. Create an inspector, an owner with a linked
 store, and a second owner to check data isolation. Use unique test emails.
 
+**Where things are.** Both workspaces share a sidebar that stays on every page.
+Store owners: **Home** (fix priorities, suspension banner), **Tickets** (every
+ticket, with search and filters), **Stores** (linked stores, inspection history,
+**Link a store**). Inspectors: **Home** (overdue issues, evidence to review,
+follow-up inspections), **Inspect** (the three-step checklist), **Stores**
+(operating status, store directory and history, **Register a licensed store**).
+Notifications sit in a panel pinned to the right on wide screens and behind the
+bell on narrower ones.
+
 ## Acceptance criteria coverage
 
 Every acceptance criterion in the Sprint 3 report, numbered as in the report, with the automated tests (Vitest, run in CI on every push and pull request) and the manual acceptance tests below that cover it. Automated test names are `file › test`. A dash means the criterion is covered by the other column.
@@ -167,8 +176,8 @@ the profile trigger creates the matching `profiles` record.
 
 **Production code:** Inspectors register licensed stores with `register_store_license`
 (`RegisterStoreForm`); owners link one with `link_store_by_license` (`StoreLinkForm`).
-Store RLS policies restrict each owner to their own stores. The owner workspace's
-**Viewing:** switcher filters tickets to one store (`resolveSelectedStore`, `forStore`).
+Store RLS policies restrict each owner to their own stores. The store dropdown
+beside the **Home** and **Tickets** headings filters tickets to one store (`resolveSelectedStore`, `forStore`).
 
 | Acceptance criterion | Test case | Expected result |
 | --- | --- | --- |
@@ -288,7 +297,7 @@ Storage RLS only lets the ticket's owner upload, and lets the issuing inspector 
 readable date with a countdown worked out from the owner's own local date, so
 “Due today” is right in the owner's timezone. `sortByDeadline` orders items
 needing action by earliest deadline; items with submitted evidence come last.
-The **Fix priorities** card lists every outstanding item across open tickets.
+The **Fix priorities** card on **Home** lists every outstanding item across open tickets.
 
 Acceptance criteria are numbered as in the Sprint 3 report.
 
@@ -303,7 +312,7 @@ Acceptance criteria are numbered as in the Sprint 3 report.
 
 ### Story 14: Review evidence submitted by a store owner
 
-**Production code:** The inspector workspace shows **Evidence to review**: every
+**Production code:** The inspector's **Home** shows **Evidence to review**: every
 flagged item on the inspector's own open tickets with status
 `pending_inspector_review`, oldest submission first, with the inspection photo
 beside the owner's evidence. `review_ticket_evidence` only lets the inspector who
@@ -328,7 +337,8 @@ Acceptance criteria are numbered as in the Sprint 3 report.
 **Production code:** **Approve fix** calls `review_ticket_evidence` with
 `resolved`. In the same transaction the item's status becomes `resolved` and an
 `item_approved` row is added to `owner_notifications` for the ticket's owner.
-The owner workspace lists unread notifications with **Mark as read** /
+The **Notifications** panel (pinned on the right on wide screens, behind the bell
+on narrower ones) lists unread notifications with **Mark as read** /
 **Mark all as read** (`mark_owner_notifications_read`).
 
 | Acceptance criterion | Production behavior | Test case | Expected result |
@@ -368,8 +378,8 @@ back for new evidence — whose deadline is before today: `status` becomes
 `overdue` with `overdue_since`, and an `item_overdue` row is added to
 `inspector_notifications` for the inspector who raised the ticket. Items pending
 review, awaiting a follow-up visit, resolved or already overdue are untouched,
-so the check is safe to run more than once. Inspectors see **Notifications** and
-an **Overdue issues** list; owners see an **Overdue** badge and can still submit
+so the check is safe to run more than once. Inspectors see it in **Notifications** and in
+the **Overdue issues** list on **Home**; owners see an **Overdue** badge and can still submit
 late evidence (AC12.2).
 
 | Acceptance criterion | Production behavior | Test case | Expected result |
@@ -395,8 +405,8 @@ Acceptance criteria are numbered as in the Sprint 3 report.
 
 | Acceptance criterion | Production behavior | Test case | Expected result |
 | --- | --- | --- | --- |
-| AC18.1 Suspension is officially recorded | A `store_suspensions` row stores the store, owner, inspector, time, reason and any related overdue issue; the store becomes `suspended`. | **MAN-18.1:** As an inspector, under **Overdue issues** open **Initiate suspension of …** (reason pre-filled) and select **Suspend store**. In the SQL editor run `select * from store_suspensions;`. | Confirmation shown. One active record with your user, the reason, the ticket and item; `stores.operating_status` is `suspended`. |
-| AC18.1 Visible to relevant parties | Owner: red banner, **Suspended** badge on the store and a **Store suspended** notification with the reason. Inspectors: **Store operating status** lists it for every inspector and the checklist store picker shows **Suspended**. | **MAN-18.6:** Sign in as the store owner, then as a different inspector. Then sign in as another store owner. | Owner sees the banner, badge and notification. The other inspector sees the store as suspended. The other owner sees nothing about it. |
+| AC18.1 Suspension is officially recorded | A `store_suspensions` row stores the store, owner, inspector, time, reason and any related overdue issue; the store becomes `suspended`. | **MAN-18.1:** As an inspector, under **Overdue issues** on **Home** open **Initiate suspension of …** (reason pre-filled) and select **Suspend store**. In the SQL editor run `select * from store_suspensions;`. | Confirmation shown. One active record with your user, the reason, the ticket and item; `stores.operating_status` is `suspended`. |
+| AC18.1 Visible to relevant parties | Owner: red banner, **Suspended** badge on the store and a **Store suspended** notification with the reason. Inspectors: **Store operating status** (under **Stores**) lists it for every inspector and the checklist store picker shows **Suspended**. | **MAN-18.6:** Sign in as the store owner, then as a different inspector. Then sign in as another store owner. | Owner sees the banner, badge and notification. The other inspector sees the store as suspended. The other owner sees nothing about it. |
 | AC18.2 A reason is required | The form blocks a blank reason and focuses the field; `suspend_store` also refuses it. | **MAN-18.2:** In **Suspend a store**, choose a store, leave the reason empty and select **Suspend store**. | “Provide a reason for suspending this store…” and the store stays active. |
 | AC18.3 Only inspectors can change operating status | `suspend_store` / `lift_store_suspension` refuse non-inspectors (`42501`); owners have no update privilege on `operating_status`. | **MAN-18.3:** As the store owner, from the browser console call `suspend_store` / `lift_store_suspension`, or update `stores.operating_status`. | All are refused; the status does not change. |
 | AC18.4 Suspension can be lifted and the lift is recorded | `lift_store_suspension` sets `lifted_at`, `lifted_by` and `lift_reason`, reactivates the store and notifies the owner. | **MAN-18.4:** Under **Currently suspended**, enter a reason and select **Lift suspension**. Sign in as the owner. | The store is active again; the record keeps both the suspension and the lift; the owner gets **Suspension lifted**. |
@@ -430,7 +440,7 @@ Acceptance criteria are numbered as in the Sprint 3 report.
 returns the store, every inspection of it newest first — whichever inspector
 carried it out, with that inspector's name, the checklist and its remediation
 ticket — and the store's suspension record. Inspectors open it from **Store
-history** in their workspace (`/inspector/stores/[storeId]`), which shows pass
+history** from **Stores** (`/inspector/stores/[storeId]`), which shows pass
 rate, repeat violations, violation trends, every inspection and suspensions.
 
 | Acceptance criterion | Production behavior | Test case | Expected result |
@@ -447,7 +457,7 @@ rate, repeat violations, violation trends, every inspection and suspensions.
 also serves store owners, for stores they own. For any other store ID — another
 owner's store or one that does not exist — it raises the same `42501`
 authorization error, so owners cannot discover other stores. Owners open it
-from **Inspection history** on each linked store (`/owner/stores/[storeId]`),
+from **Inspection history** on each store under **Stores** (`/owner/stores/[storeId]`),
 which shows the same trends, inspections and suspension record as story 20.
 
 | Acceptance criterion | Production behavior | Test case | Expected result |
@@ -472,10 +482,10 @@ which shows the same trends, inspections and suspension record as story 20.
 | --- | --- | --- |
 | AC1.1 / AC1.2 | **MAN-S3-1.1:** Register a new inspector, then a new store owner (email confirmation off). | Each lands on their workspace with “You have registered as an F&B inspector / a store owner. Your account is ready.” With confirmation on, the form shows the same confirmation and asks the person to confirm their email. |
 | AC1.7 | **MAN-S3-1.7:** Open `/register`, fill every field but choose no role, submit. | No account is created; “Select a role: F&B inspector or store owner.” No role is preselected. |
-| AC3.1 | **MAN-S3-3.1:** As an inspector, register licence `FB-10234` (“Harbor Bakery”) under **Register a licensed store**. As Owner A, enter `fb 10234` under **Link a store**. | “Harbor Bakery is now linked to your account.” The store shows on Owner A’s dashboard with “Licence FB-10234”. |
+| AC3.1 | **MAN-S3-3.1:** As an inspector, register licence `FB-10234` (“Harbor Bakery”) under **Stores › Register a licensed store**. As Owner A, enter `fb 10234` under **Stores › Link a store**. | “Harbor Bakery is now linked to your account.” The store shows under Owner A’s **Stores** with “Licence FB-10234”. |
 | AC3.2 | **MAN-S3-3.2:** As Owner A, enter licence `NOPE-999`. | Not linked; “No store is registered under that licence number…” |
 | AC3.3 | **MAN-S3-3.3:** As Owner B, enter `FB-10234`. | Not linked; “That store is already linked to another owner’s account.” |
-| AC3.4 | **MAN-S3-3.4:** As Owner A with two linked stores that both have tickets, use **Viewing:** to choose each store, then **All stores**. | Tickets and fix priorities show only the chosen store; the chosen store is highlighted; **All stores** shows both. |
+| AC3.4 | **MAN-S3-3.4:** As Owner A with two linked stores that both have tickets, use the store dropdown beside the **Home** heading to choose each store, then **All stores**; repeat on **Tickets**. | Tickets and fix priorities show only the chosen store; the dropdown shows the chosen store; **All stores** shows both. |
 | AC4.1 | **MAN-S3-4.1:** As an inspector select a linked store. In the SQL editor run `select status, overall_status, inspector_id, created_at from inspections where status = 'in_progress';`. | The checklist opens unmarked with “In progress · Started <date> by <inspector>”. One `in_progress` row exists with the date and inspector and no result. Selecting the store again resumes it; **Discard** removes it; submitting turns it `submitted` and raises any ticket. |
 | AC4.1 | **MAN-S3-4.1b:** Select a store registered by licence that no owner has linked. | No inspection starts; the inspector is told the owner has not linked the store yet. |
 | AC4.1 | **MAN-S3-4.1c:** As the store owner, open the store’s inspection history while an inspection is in progress. | The in-progress inspection is not listed. |
@@ -487,9 +497,9 @@ which shows the same trends, inspections and suspension record as story 20.
 
 | Feature | Test case | Expected result |
 | --- | --- | --- |
-| Store directory search | **MAN-F.1:** As an inspector, type part of a store name, a licence number with a space instead of the dash (e.g. `fb 10234`), or part of an address into **Search stores**. | Only matching stores remain; "Showing X of Y stores" updates. The ✕ button clears the search. |
+| Store directory search | **MAN-F.1:** As an inspector, type part of a store name, a licence number with a space instead of the dash (e.g. `fb 10234`), or part of an address into **Search stores** under **Stores**. | Only matching stores remain; "Showing X of Y stores" updates. The ✕ button clears the search. |
 | Store status filter | **MAN-F.2:** Select **Suspended**, then **Not linked**, then **Active**. | Each button shows its count; the list shows only stores with that status. A search with no matches offers **Clear filters**. |
-| Store picker search | **MAN-F.3:** With more than 5 stores, search above **1. Select a store** on the checklist. | The list narrows; a store already selected stays visible. With 5 or fewer stores no search box is shown. |
+| Store picker search | **MAN-F.3:** With more than 5 stores, search above **Select a store** under **Inspect**. | The list narrows; a store already selected stays visible. With 5 or fewer stores no search box is shown. |
 | Owner ticket filters | **MAN-F.4:** As an owner, search tickets by store, issue (e.g. "fridge") or inspector comment, and select **Open**, **Overdue only** and **Resolved**. | Only matching tickets remain. Tickets with an overdue item show an **Overdue** badge and are the ones under **Overdue only**. |
 
 ## Enhancement: printable inspection report
