@@ -1,22 +1,20 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getViewer } from "@/lib/auth";
-import { Workspace } from "@/components/dashboard/workspace";
+import { PageHeading, Workspace } from "@/components/dashboard/workspace";
 import { InspectionChecklist, type InProgressInspection } from "@/components/dashboard/inspection-checklist";
 import { RegisterStoreForm } from "@/components/dashboard/register-store-form";
 import type { SummaryCard } from "@/components/dashboard/summary-cards";
 import { EvidenceReviewQueue, type ReviewQueueEntry } from "@/components/dashboard/evidence-review-queue";
 import { FollowUpInspections, type ScheduledFollowUp } from "@/components/dashboard/follow-up-inspections";
-import { InspectorNotifications } from "@/components/dashboard/inspector-notifications";
 import { OverdueIssues, type OverdueEntry } from "@/components/dashboard/overdue-issues";
 import type { FlaggedItem } from "@/lib/evidence";
-import { toInspectorNotification, type InspectorNotificationRow } from "@/lib/inspector-notifications";
 import { compareByDeadline } from "@/lib/deadlines";
 import { StoreOperatingStatus } from "@/components/dashboard/store-operating-status";
 import { StoreDirectory } from "@/components/dashboard/store-directory";
 import { toActiveSuspension, type SuspensionRow } from "@/lib/suspensions";
 import { storeNameOf, type StoreRelation } from "@/lib/stores";
 import { createClient } from "@/lib/supabase/server";
-import { isDemoEmail } from "@/lib/demo";
 
 type InspectorTicket = {
   id: string;
@@ -34,11 +32,10 @@ export default async function InspectorPage({ searchParams }: { searchParams: Pr
   // RLS limits tickets to those raised from this inspector's own inspections.
   const { data: claims } = await supabase.auth.getClaims();
   const viewerId = claims?.claims?.sub;
-  const [{ data: storeRows }, { data: tickets }, { data: followUpRows }, { data: notificationRows }, { data: suspensionRows }, { data: inProgressRows }] = await Promise.all([
+  const [{ data: storeRows }, { data: tickets }, { data: followUpRows }, { data: suspensionRows }, { data: inProgressRows }] = await Promise.all([
     supabase.from("stores").select("id, name, address, license_number, owner_id, operating_status").order("name", { ascending: true }),
     supabase.from("remediation_tickets").select("id, store_id, status, flagged_items, stores(name)").eq("status", "open"),
     supabase.from("follow_up_inspections").select("id, ticket_id, item, reason, scheduled_for, stores(name)").eq("status", "scheduled").order("scheduled_for", { ascending: true }),
-    supabase.from("inspector_notifications").select("id, ticket_id, kind, item, created_at, remediation_tickets(stores(name))").is("read_at", null).order("created_at", { ascending: false }),
     supabase.from("store_suspensions").select("id, store_id, reason, item, suspended_at, suspended_by, stores(name)").is("lifted_at", null).order("suspended_at", { ascending: false }),
     // AC4.1: inspections this inspector started but has not submitted yet.
     supabase.from("inspections").select("id, store_id, created_at").eq("status", "in_progress"),
@@ -48,7 +45,6 @@ export default async function InspectorPage({ searchParams }: { searchParams: Pr
   const suspensions = ((suspensionRows ?? []) as unknown as SuspensionRow[]).map((row) => toActiveSuspension(row, viewerId));
   const suspendedStoreIds = new Set(stores.filter((store) => store.operating_status === "suspended").map((store) => store.id));
   const activeStores = stores.filter((store) => store.linked && store.operating_status !== "suspended");
-  const notifications = ((notificationRows ?? []) as unknown as InspectorNotificationRow[]).map(toInspectorNotification);
   const followUps: ScheduledFollowUp[] = ((followUpRows ?? []) as (Omit<ScheduledFollowUp, "store"> & { stores: StoreRelation })[])
     .map(({ stores: store, ...followUp }) => ({ ...followUp, store: storeNameOf(store, "Store") }));
 
@@ -76,20 +72,31 @@ export default async function InspectorPage({ searchParams }: { searchParams: Pr
   const photoUrls: Record<string, string> = Object.fromEntries(signed.flat());
 
   const inProgress = (inProgressRows ?? []) as InProgressInspection[];
+  const views = ["today", "inspect", "stores"] as const;
+  const view = views.includes(params.view as (typeof views)[number]) ? params.view as (typeof views)[number] : "today";
+  const todoCount = queue.length + overdue.length + followUps.length;
   const summary: SummaryCard[] = [
     { title: "Evidence to review", value: String(queue.length), detail: queue.length === 0 ? "No store owner is waiting on you." : "Fixes submitted by store owners, oldest first.", href: "#evidence-review", linkLabel: "Review evidence" },
     { title: "Overdue issues", value: String(overdue.length), detail: overdue.length === 0 ? "Every open issue is within its deadline." : "Issues past their deadline with no evidence.", href: "#overdue-issues", linkLabel: "See overdue issues" },
-    { title: "Inspections in progress", value: String(inProgress.length), detail: `${stores.length} store${stores.length === 1 ? "" : "s"} on record. Pick one to start or resume a checklist.`, href: "#start-inspection", linkLabel: "Go to the checklist" },
+    { title: "Inspections in progress", value: String(inProgress.length), detail: `${stores.length} store${stores.length === 1 ? "" : "s"} on record. Pick one to start or resume a checklist.`, href: "/inspector?view=inspect", linkLabel: "Go to the checklist" },
   ];
+  const headings = {
+    today: <PageHeading eyebrow={viewer.full_name ? `Welcome back, ${viewer.full_name}` : undefined} title="Home" description={todoCount === 0 ? "Nothing is waiting on you. Start an inspection when you arrive at a store." : "Overdue issues, evidence to review and follow-up visits, most urgent first."} action={<Link href="/inspector?view=inspect" className="inline-flex h-10 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90">New inspection</Link>} />,
+    inspect: <PageHeading title="Inspect" description="Choose a store, mark each checklist item, then submit. Failed items become one ticket for the store owner." />,
+    stores: <PageHeading title="Stores" description="Every registered store, its operating status and inspection history." />,
+  };
 
-  return <Workspace role={viewer.role} name={viewer.full_name} demo={isDemoEmail(viewer.email)} registered={params.registered === "1"} summary={summary}>
-    {notifications.length > 0 && <section className="mt-8"><InspectorNotifications notifications={notifications} /></section>}
-    <section id="overdue-issues" className="mt-8 scroll-mt-6"><OverdueIssues entries={overdue} /></section>
-    <section className="mt-8"><StoreOperatingStatus activeStores={activeStores} suspensions={suspensions} /></section>
-    <section id="evidence-review" className="mt-8 scroll-mt-6"><EvidenceReviewQueue entries={queue} photoUrls={photoUrls} /></section>
-    <section className="mt-8"><FollowUpInspections followUps={followUps} /></section>
-    <section id="store-history" className="mt-8 scroll-mt-6"><StoreDirectory stores={stores} /></section>
-    <section className="mt-8"><RegisterStoreForm /></section>
-    <section id="start-inspection" className="mt-8 scroll-mt-6"><InspectionChecklist stores={stores} inProgress={inProgress} inspectorName={viewer.full_name} /></section>
+  return <Workspace role={viewer.role} name={viewer.full_name} registered={params.registered === "1"} summary={summary} view={view} heading={headings[view]}>
+    {view === "today" && <>
+      <section id="overdue-issues" className="scroll-mt-24"><OverdueIssues entries={overdue} /></section>
+      <section id="evidence-review" className="scroll-mt-24"><EvidenceReviewQueue entries={queue} photoUrls={photoUrls} /></section>
+      <section><FollowUpInspections followUps={followUps} /></section>
+    </>}
+    {view === "inspect" && <section id="start-inspection" className="scroll-mt-24"><InspectionChecklist stores={stores} inProgress={inProgress} inspectorName={viewer.full_name} /></section>}
+    {view === "stores" && <>
+      <section id="store-history" className="scroll-mt-24"><StoreDirectory stores={stores} /></section>
+      <section><StoreOperatingStatus activeStores={activeStores} suspensions={suspensions} /></section>
+      <section><RegisterStoreForm /></section>
+    </>}
   </Workspace>;
 }

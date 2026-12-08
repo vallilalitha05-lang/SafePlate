@@ -11,10 +11,116 @@ Automated unit tests run with Vitest (`pnpm test`):
 - `src/components/__tests__/` — every form, list and page, rendered in jsdom with
   React Testing Library and a mocked Supabase client.
 
-This file also lists manual acceptance tests for every implemented user story and
-formal acceptance criterion. Run them
+This file also lists manual acceptance tests for every user story. Acceptance
+criteria are numbered as in the Sprint 3 report; the coverage table below maps each one to its tests. Run them
 against production or a local build. Create an inspector, an owner with a linked
 store, and a second owner to check data isolation. Use unique test emails.
+
+**Where things are.** Both workspaces share a sidebar that stays on every page.
+Store owners: **Home** (fix priorities, suspension banner), **Tickets** (every
+ticket, with search and filters), **Stores** (linked stores, inspection history,
+**Link a store**). Inspectors: **Home** (overdue issues, evidence to review,
+follow-up inspections), **Inspect** (the three-step checklist), **Stores**
+(operating status, store directory and history, **Register a licensed store**).
+Notifications sit in a panel pinned to the right on wide screens and behind the
+bell on narrower ones.
+
+## Acceptance criteria coverage
+
+Every acceptance criterion in the Sprint 3 report, numbered as in the report, with the automated tests (Vitest, run in CI on every push and pull request) and the manual acceptance tests below that cover it. Automated test names are `file › test`. A dash means the criterion is covered by the other column.
+
+| AC | Criterion | Automated tests | Manual tests |
+| --- | --- | --- | --- |
+| 1.1 | Registration as an inspector | forms.test.tsx › registers with the chosen role and opens that role's workspace; sprint3.test.ts › names the role the account was registered with; accounts-and-stores.test.ts › creates a profile with the chosen role and name | MAN-1.1, MAN-S3-1.1 |
+| 1.2 | Registration as a store owner | same tests as 1.1 | MAN-1.1, MAN-S3-1.1 |
+| 1.3 | Existing email address | — | MAN-1.3 |
+| 1.4 | Invalid password | validation.test.ts › rejects a password shorter than 8 characters | — |
+| 1.5 | Mismatched passwords | validation.test.ts › rejects mismatched passwords; forms.test.tsx › refuses mismatched passwords before any request | — |
+| 1.6 | Invalid email address | validation.test.ts › rejects an invalid email address; rejects an empty email | — |
+| 1.7 | Registration without a role | forms.test.tsx › asks for a role when none is chosen and does not contact Supabase; sprint3.test.ts › rejects a registration with no role selected; accounts-and-stores.test.ts › refuses a registration with no role | MAN-S3-1.7 |
+| 1.8 | Malicious username | validation.test.ts › rejects a SQL-injection string | — |
+| 2.1 | Successful login | forms.test.tsx › sends inspectors to /inspector and store owners to /owner; auth.test.ts › returns the signed-in user's name, role and email | MAN-2.1 |
+| 2.2 | Incorrect password | forms.test.tsx › shows an error for wrong credentials | MAN-2.2 |
+| 2.3 | Malicious username (SQL injection) | validation.test.ts › rejects a SQL-injection string | MAN-2.3 |
+| 2.4 | Non-existent username | forms.test.tsx › shows an error for wrong credentials | MAN-2.4 |
+| 3.1 | Successful linking of a store | accounts-and-stores.test.ts › links a store to the owner who enters its licence number, ignoring case and spaces; forms.test.tsx › links the store and confirms by name | MAN-S3-3.1 |
+| 3.2 | Unknown licence number | accounts-and-stores.test.ts › refuses an unknown licence number; forms.test.tsx › explains an unknown licence number and a store linked to another owner; sprint3.test.ts › explains an unknown licence number | MAN-S3-3.2 |
+| 3.3 | Store owned by someone else | accounts-and-stores.test.ts › refuses a store already linked to another owner, and re-linking your own; sprint3.test.ts › explains a store already linked to another owner | MAN-S3-3.3 |
+| 3.4 | Switching between linked stores | sprint3.test.ts › shows only the selected store's tickets; shows every store when the selection is not one of the owner's stores | MAN-S3-3.4 |
+| 3.5 | Denied access to an unlinked store | accounts-and-stores.test.ts › shows owners only their own stores and inspectors every store | MAN-3.1 |
+| 3.6 | Inspector registers a licensed store | accounts-and-stores.test.ts › lets an inspector register a licensed store with no owner yet; forms.test.tsx › registers the store and confirms it | MAN-S3-3.6 |
+| 3.7 | Duplicate licence number | accounts-and-stores.test.ts › refuses a malformed licence number, a short name and a duplicate licence; forms.test.tsx › explains a duplicate licence number | MAN-S3-3.7 |
+| 4.1 | Successful start of an inspection | inspections.test.ts › records an in-progress inspection with its inspector and start time; forms.test.tsx › starts an inspection for the chosen store and shows who started it and when | MAN-4.1, MAN-S3-4.1 |
+| 4.2 | Starting without selecting a store | inspections.test.ts › refuses owners, a missing store, an unknown store and a store no owner has linked | MAN-4.2 |
+| 4.3 | Store owner attempts to open a checklist | inspections.test.ts › refuses owners, a missing store…; display-and-pages.test.tsx › sends inspectors away from owner pages and owners away from inspector pages | MAN-4.3 |
+| 4.4 | Resume or discard an inspection | inspections.test.ts › resumes the same in-progress inspection instead of starting a second; lets only the inspector who started it discard an in-progress inspection; forms.test.tsx › discards an in-progress inspection | MAN-S3-4.4 |
+| 4.5 | Store not linked by its owner | inspections.test.ts › refuses … a store no owner has linked; forms.test.tsx › does not start an inspection of a store no owner has linked | MAN-S3-4.5 |
+| 4.6 | In-progress inspections are private | inspections.test.ts › hides in-progress inspections from the store owner | MAN-S3-4.6 |
+| 5.1 | Marking an item as pass | forms.test.tsx › submits a passing inspection with every item marked | MAN-5.1 |
+| 5.2 | Marking an item as fail | forms.test.tsx › asks for every item to be marked, and for a comment and deadline on failed items | MAN-5.2 |
+| 5.3 | Submitting with an unmarked item | validation.test.ts › lists every unmarked item; inspections.test.ts › refuses an unmarked item, an empty checklist and notes over 1000 characters | MAN-5.3 |
+| 5.4 | Changing a mark before submission | — | MAN-5.4 |
+| 6.1 | Flagged item missing a comment | inspections.test.ts › refuses a failed item without a comment, without a deadline, or with a past deadline; forms.test.tsx › asks for … a comment and deadline on failed items | MAN-6.1 |
+| 6.2 | Successful comment on a flagged item | inspections.test.ts › records a fail and raises a ticket listing only the failed items | MAN-9.2 |
+| 6.3 | Comment with only blank spaces | validation.test.ts › rejects a whitespace-only comment | — |
+| 7.1 | Attaching a comment and photo | forms.test.tsx › uploads a failed item's photo, and removes it again if the submission fails; inspections.test.ts › lets inspectors upload only into their own folder | MAN-7.1 |
+| 7.2 | Unsupported photo file type | validation.test.ts › rejects an unsupported file type; forms.test.tsx › rejects an unsupported photo type for a failed item | MAN-7.2 |
+| 7.3 | Photo larger than the size limit | validation.test.ts › rejects a file larger than 5 MB; photo-shrink.test.ts › lowers quality and size until the photo fits 5 MB; forms.test.tsx › resizes a large photo for a failed item before uploading it | MAN-12.5 |
+| 8.1 | Setting a valid deadline | validation.test.ts › accepts a future date; inspections.test.ts › accepts a deadline of today (US Central) | MAN-8.1 |
+| 8.2 | Deadline in the past | validation.test.ts › rejects a past date; inspections.test.ts › refuses … a past deadline | MAN-8.3 |
+| 8.3 | No deadline for a passed item | inspections.test.ts › records a pass when every item passes and raises no ticket | MAN-9.1 |
+| 9.1 | Submission with no flagged items | inspections.test.ts › records a pass when every item passes and raises no ticket | MAN-9.1 |
+| 9.2 | Submission with flagged items | inspections.test.ts › records a fail and raises a ticket listing only the failed items | MAN-9.2 |
+| 9.3 | Flagged item missing a deadline | validation.test.ts › rejects a failed item with no deadline; inspections.test.ts › refuses a failed item … without a deadline | MAN-8.2, MAN-9.3 |
+| 10.1 | Notification for a new ticket | inspections.test.ts › delivers the ticket and a 'ticket issued' notification to the store owner only; remediation.test.tsx › shows each kind of notification with its message and details | MAN-10.1 |
+| 10.2 | No notification for a passed inspection | inspections.test.ts › records a pass when every item passes and raises no ticket | MAN-10.2 |
+| 10.3 | No notification for another store's ticket | inspections.test.ts › delivers the ticket … to the store owner only | MAN-10.1 |
+| 11.1 | Viewing flagged issue details | display-and-pages.test.tsx › owner ticket page lists the ticket's items with an evidence upload form for its owner | MAN-11.1 |
+| 11.2 | Flagged item without a photo | — | MAN-S3-11.2 |
+| 11.3 | Viewing another store's ticket | display-and-pages.test.tsx › AC12.3 owner ticket page shows 'Not authorized' for another owner's ticket; inspections.test.ts › shows a store owner the photos on their own tickets only | MAN-11.3 |
+| 12.1 | Evidence before the deadline | remediation.test.ts › AC12.1 attaches the photo and note…; remediation.test.tsx › AC12.1 uploads the photo… | MAN-12.1 |
+| 12.2 | Evidence after the deadline | remediation.test.ts › AC12.2 still accepts evidence after the deadline and marks it resolved late; deadlines.test.ts › marks late evidence as resolved late | MAN-12.2 |
+| 12.3 | Submission by a non-owner | remediation.test.ts › AC12.3 refuses another owner, both in storage and in the function; remediation.test.tsx › AC12.3 shows the authorization error… | MAN-12.3 |
+| 13.1 | Viewing deadlines | display-and-pages.test.tsx › shows the deadline with a countdown in the viewer's local date; deadlines.test.ts › returns the days left until the deadline | MAN-13.1 |
+| 13.2 | Deadline already passed | deadlines.test.ts › is true after the deadline with no evidence; display-and-pages.test.tsx › OverdueNotice appears only after the deadline | MAN-13.2 |
+| 13.3 | Issues ordered by deadline | helpers.test.ts › sortByDeadline puts items needing action first, earliest deadline first, no deadline last | MAN-13.3 |
+| 13.4 | Urgency colours | display-and-pages.test.tsx › marks due-today and overdue deadlines as urgent; helpers.test.ts › deadlineUrgency maps days left to overdue / today / soon (≤3) / upcoming / none | MAN-13.4 |
+| 13.5 | Submitted items leave the list | helpers.test.ts › needsAction is true until evidence is submitted or the item is resolved; settledLabel replaces the countdown… | MAN-13.5 |
+| 14.1 | Reviewing submitted evidence | remediation.test.ts › Story 14: shows the issuing inspector the pending evidence…; display-and-pages.test.tsx › shows the inspection photo beside the owner's evidence, the note and the decision form | MAN-14.1 |
+| 14.2 | No evidence awaiting review | display-and-pages.test.tsx › shows an empty state when nothing is waiting | MAN-14.2 |
+| 14.3 | Store owner attempts to review evidence | remediation.test.ts › only the issuing inspector can decide; owners and other inspectors are refused | MAN-14.3 |
+| 14.4 | Request new evidence | remediation.test.ts › requesting new evidence needs feedback, can extend the deadline, and lets the owner resubmit; remediation.test.tsx › requests new evidence only with feedback… | MAN-14.4 |
+| 14.5 | Request new evidence without feedback | same tests as 14.4 | MAN-14.5 |
+| 14.6 | Only the issuing inspector reviews | remediation.test.ts › only the issuing inspector can decide…; remediation.test.tsx › shows the authorization error when someone other than the issuing inspector decides | MAN-14.6 |
+| 15.1 | Approval of valid evidence | remediation.test.ts › Story 15 (AC15.1): approving resolves the item and notifies the owner; remediation.test.tsx › Story 15: approves the fix and confirms the owner was notified | MAN-15.1 |
+| 15.2 | Approving an item without evidence | remediation.test.ts › Story 15: an item without submitted evidence cannot be approved | MAN-15.2 |
+| 15.3 | Closing a ticket when all items are resolved | remediation.test.ts › Story 15: the ticket closes when the last item is resolved…; review.test.ts › is true only when every item is resolved | MAN-15.3 |
+| 15.4 | Resolved items stay resolved | remediation.test.ts › an owner cannot resubmit evidence for a resolved item | MAN-15.4 |
+| 16.1 | Rejection and re-inspection | remediation.test.ts › Story 16 (AC16.1): rejecting schedules a follow-up…; remediation.test.tsx › AC16.1 rejects with a reason and a future follow-up time | MAN-16.1 |
+| 16.2 | Rejection without a reason | remediation.test.ts › Story 16 (AC16.2): refuses a rejection without a reason…; remediation.test.tsx › AC16.2 blocks a rejection without a reason…; review.test.ts › rejects a blank reason | MAN-16.2 |
+| 16.3 | Follow-up date in the past | remediation.test.tsx › AC16.3 refuses a follow-up time in the past; review.test.ts › rejects a follow-up date in the past | MAN-16.3 |
+| 17.1 | Deadline passes with no evidence | remediation.test.ts › AC17.1 flags an item past its deadline with no evidence as overdue and notifies the inspector; deadlines.test.ts › flags an expired item with no evidence | MAN-17.1 |
+| 17.2 | Evidence already submitted | remediation.test.ts › AC17.2 leaves an item with evidence submitted before the deadline as pending review | MAN-17.2 |
+| 17.3 | Resolved item is not flagged | remediation.test.ts › AC17.3 never flags a resolved item…; deadlines.test.ts › does not flag a resolved item | MAN-17.3 |
+| 17.4 | Each item flagged once | — | MAN-17.4 |
+| 18.1 | Successful suspension | suspensions-and-history.test.ts › records the suspension, marks the store suspended and notifies the owner with the reason; is visible to every inspector but not to other store owners | MAN-18.1 |
+| 18.2 | Suspension without a reason | suspensions-and-history.test.ts › requires a reason, refuses a second suspension…; remediation.test.tsx › requires a reason before suspending, then suspends and confirms | MAN-18.2 |
+| 18.3 | Store owner attempts to change status | suspensions-and-history.test.ts › refuses store owners: they cannot suspend, lift, or edit the record | MAN-18.3 |
+| 18.4 | Lift a suspension | suspensions-and-history.test.ts › lifting needs a reason, keeps the record, reactivates the store and notifies the owner; remediation.test.tsx › requires a reason to lift a suspension, then lifts it | MAN-18.4 |
+| 18.5 | Inspecting a suspended store | — | MAN-18.5 |
+| 19.1 | Warning before the deadline | remediation.test.ts › Story 19: warns the owner once when a deadline is within 3 days… | MAN-19.1 |
+| 19.2 | No warning once evidence is submitted | remediation.test.ts › Story 19: no warning for … items with evidence | MAN-19.2 |
+| 19.3 | No warning when the deadline is far away | remediation.test.ts › Story 19: no warning for deadlines more than 3 days away… | MAN-19.3 |
+| 19.4 | One warning per deadline | remediation.test.ts › Story 19: warns the owner once …, and again for an extended deadline | MAN-19.4 |
+| 19.5 | Only the store owner is warned | — | MAN-19.5 |
+| 20.1 | Inspector retrieves history for any store | suspensions-and-history.test.ts › AC20.1 gives an inspector the full history of any store…; display-and-pages.test.tsx › AC20.1 inspector history page… | MAN-20.1 |
+| 20.2 | Store with no inspections | suspensions-and-history.test.ts › returns an empty history for a store that was never inspected…; helpers.test.ts › handles a store with no inspections | MAN-20.2 |
+| 20.3 | Invalid store ID | suspensions-and-history.test.ts › … 'Store not found' for an unknown store; display-and-pages.test.tsx › AC20.1 … 'Store not found' for a bad ID | MAN-20.3 |
+| 21.1 | Owner retrieves own store's history | suspensions-and-history.test.ts › AC21.1 gives a store owner the full history of their own store; display-and-pages.test.tsx › AC21.1 owner history page… | MAN-21.1 |
+| 21.2 | Owner requests another store's history | suspensions-and-history.test.ts › AC21.2 refuses another owner's store…; display-and-pages.test.tsx › AC21.2 …; inspection-report.test.tsx › refuses an owner opening another owner's store (AC21.2) | MAN-21.2 |
+| 21.3 | Own store with no inspections | display-and-pages.test.tsx › titles it as the owner's compliance history, and handles a store with no inspections | MAN-21.3 |
+
+88 criteria: 82 have automated tests, 83 have manual tests, and every criterion has at least one.
 
 ## Production code map
 
@@ -45,6 +151,7 @@ the profile trigger creates the matching `profiles` record.
 
 | Test ID | Manual test case | Expected result |
 | --- | --- | --- |
+| MAN-1.3 | AC1.3: Register again with an email address that already has an account. | No account is created and an error says the email address is already registered. |
 | MAN-1.1 | Register one new F&B inspector and one new store owner. Sign in with both accounts. | The inspector reaches `/inspector`; the owner reaches `/owner`; each sees only their role's workspace. |
 
 ### Story 2: Secure login
@@ -54,6 +161,7 @@ the profile trigger creates the matching `profiles` record.
 | AC2.1 Successful login | `signInWithPassword` authenticates and redirects based on the database profile role. | **MAN-2.1:** Sign in with valid inspector credentials, then valid owner credentials. | Each account is authenticated and reaches the correct dashboard. |
 | AC2.2 Incorrect password | Authentication errors retain the user on the sign-in page. | **MAN-2.2:** Use a valid registered email with a wrong password. | No login occurs and “Invalid email or password” is displayed. |
 | AC2.3 Malicious username / SQL injection | Email format validation rejects malformed input before authentication; Supabase Auth does not interpolate SQL. | **MAN-2.3:** Enter `' OR 1=1 --` as the email and any password. | No login occurs and “Enter a valid email address and password” is displayed. |
+| AC2.4 Non-existent username | Supabase Auth returns the same error as for a wrong password, so the app does not reveal which emails are registered. | **MAN-2.4:** Sign in with an email that has no account. | No login occurs and “Invalid email or password” is displayed. |
 
 ### Navigation behavior
 
@@ -66,21 +174,35 @@ the profile trigger creates the matching `profiles` record.
 
 ### Story 3: Link a store to its owner
 
-**Production code:** `StoreLinkForm` inserts a store for the authenticated owner;
-store RLS policies restrict each owner to their own records.
+**Production code:** Inspectors register licensed stores with `register_store_license`
+(`RegisterStoreForm`); owners link one with `link_store_by_license` (`StoreLinkForm`).
+Store RLS policies restrict each owner to their own stores. The store dropdown
+beside the **Home** and **Tickets** headings filters tickets to one store (`resolveSelectedStore`, `forStore`).
 
-| Test ID | Manual test case | Expected result |
+| Acceptance criterion | Test case | Expected result |
 | --- | --- | --- |
-| MAN-3.1 | Owner A links “Owner A Test Cafe”. Sign out and sign in as Owner B. | Owner A sees the store; Owner B cannot view or manage it. |
+| AC3.1 Successful linking | **MAN-S3-3.1** (Sprint 3 section) | The store is linked and shown with its licence number. |
+| AC3.2 Unknown licence number | **MAN-S3-3.2** | Not linked; “No store is registered under that licence number…” |
+| AC3.3 Store owned by someone else | **MAN-S3-3.3** | Not linked; “That store is already linked to another owner’s account.” |
+| AC3.4 Switching between stores | **MAN-S3-3.4** | Only the chosen store’s tickets and priorities are shown. |
+| AC3.5 Denied access to an unlinked store | **MAN-3.1:** Owner A links a store. Sign out and sign in as Owner B. | Owner A sees the store; Owner B cannot view or manage it. |
+| AC3.6 Inspector registers a licensed store | **MAN-S3-3.6** | The store is registered with no owner. |
+| AC3.7 Duplicate licence number | **MAN-S3-3.7** | Refused: “A store is already registered under licence …” |
 
 ### Story 4: Inspector selects a store and opens a checklist
 
-**Production code:** The inspector page loads stores and passes them to
-`InspectionChecklist`.
+**Production code:** Selecting a store calls `start_inspection`, which creates an
+`in_progress` inspection (or resumes the inspector’s open one); `submit_inspection`
+records the result and raises the ticket; `discard_inspection` deletes an open one.
 
-| Test ID | Manual test case | Expected result |
+| Acceptance criterion | Test case | Expected result |
 | --- | --- | --- |
-| MAN-4.1 | After Owner A links a store, sign in as an inspector and select “Owner A Test Cafe”. | The store appears in the selector and its digital checklist opens. |
+| AC4.1 Successful start | **MAN-4.1:** As an inspector, select a store whose owner has linked it. Also **MAN-S3-4.1**. | The checklist opens unmarked with “In progress · Started <date> by <inspector>”. |
+| AC4.2 No store selected | **MAN-4.2:** Open **Inspect** in the inspector workspace without selecting a store. | Only step 1, **Select a store**, is shown; the checklist and **Submit inspection** appear once a store is chosen. |
+| AC4.3 Store owner attempts to open a checklist | **MAN-4.3:** As a store owner, open `/inspector?view=inspect`. | The owner is redirected to `/owner`; no checklist is shown. |
+| AC4.4 Resume or discard | **MAN-S3-4.4** | The same inspection resumes; **Discard** deletes it. |
+| AC4.5 Store not linked by its owner | **MAN-S3-4.5** | No inspection starts; the store is labelled “Not linked by owner” and the database refuses it (“…has not been linked by its owner yet…”). |
+| AC4.6 In-progress inspections are private | **MAN-S3-4.6** | The in-progress inspection is not in the owner’s history. |
 
 ## Conducting an inspection
 
@@ -91,6 +213,7 @@ store RLS policies restrict each owner to their own records.
 | AC5.1 Mark pass | The checklist stores `result: "pass"` without evidence requirements. | **MAN-5.1:** Mark an unmarked item **Pass**. | The item is shown as passed; no comment or photo is required. |
 | AC5.2 Mark fail | Failed state reveals evidence and deadline controls. | **MAN-5.2:** Mark an unmarked item **Fail**. | Comment, photo, and remediation-deadline controls are shown. |
 | AC5.3 Submit with unmarked item | The checklist calculates `unmarkedItems` before inserting an inspection. | **MAN-5.3:** Leave one item unmarked and submit. | Submission is rejected and names the unmarked item. |
+| AC5.4 Changing a mark | Marks can be changed until the inspection is submitted; the latest mark is saved. | **MAN-5.4:** Mark an item **Fail**, then **Pass**, and submit. | The item is saved as passed and needs no comment, photo or deadline. |
 
 ### Story 6: Required comment for a flagged item
 
@@ -136,7 +259,8 @@ notification after `create_remediation_ticket`; owner RLS controls visibility.
 
 | Test ID | Manual test case | Expected result |
 | --- | --- | --- |
-| MAN-10.1 | Submit an inspection with at least one valid failed item for Owner A’s store. Sign in as Owner A, then Owner B. | Owner A sees “New inspection ticket” and the ticket. Owner B sees neither. |
+| MAN-10.2 | AC10.2: Submit an inspection where every item passes for Owner A’s store. Sign in as Owner A. | No ticket and no new-ticket notification. |
+| MAN-10.1 | AC10.1 / AC10.3: Submit an inspection with at least one valid failed item for Owner A’s store. Sign in as Owner A, then Owner B. | Owner A sees “New inspection ticket” and the ticket. Owner B sees neither. |
 
 ### Story 11: View comments and photos
 
@@ -146,8 +270,9 @@ referenced photo.
 
 | Test ID | Manual test case | Expected result |
 | --- | --- | --- |
-| MAN-11.1 | Sign in as the linked owner for the ticket created in MAN-7.1. | Every failed item shows its comment and deadline; the evidence item has a working photo link. |
-| MAN-11.2 | Sign in as a different owner and attempt to access the first owner’s ticket/evidence through normal app navigation. | The other owner cannot view the ticket or photo. |
+| MAN-11.1 | AC11.1: Sign in as the linked owner for the ticket created in MAN-7.1. | Every failed item shows its comment and deadline; the evidence item has a working photo link. |
+| MAN-11.2 | AC11.2: see **MAN-S3-11.2**. | “No photo attached” beside the comment. |
+| MAN-11.3 | AC11.3: Sign in as a different owner and attempt to access the first owner’s ticket/evidence through normal app navigation. | The other owner cannot view the ticket or photo. |
 
 ### Story 12: Upload evidence that a flagged issue is fixed
 
@@ -172,21 +297,22 @@ Storage RLS only lets the ticket's owner upload, and lets the issuing inspector 
 readable date with a countdown worked out from the owner's own local date, so
 “Due today” is right in the owner's timezone. `sortByDeadline` orders items
 needing action by earliest deadline; items with submitted evidence come last.
-The **Fix priorities** card lists every outstanding item across open tickets.
+The **Fix priorities** card on **Home** lists every outstanding item across open tickets.
 
-No formal acceptance criteria were supplied with this story; these were derived from it.
+Acceptance criteria are numbered as in the Sprint 3 report.
 
 | Acceptance criterion | Production behavior | Test case | Expected result |
 | --- | --- | --- | --- |
 | AC13.1 Deadline on every issue | Each flagged item on the dashboard and ticket page shows **Fix by:** with the formatted date and a countdown. | **MAN-13.1:** As Owner A, open the workspace and a ticket page for a ticket with two failed items. | Every item shows its deadline (e.g. “Fix by: Fri, Nov 20, 2026 · Due in 5 days”). |
-| AC13.2 Prioritized by deadline | **Fix priorities** lists outstanding items from all open tickets, earliest deadline first. Ticket items are sorted the same way. | **MAN-13.2:** Create two tickets for Owner A whose items have different deadlines (e.g. +7 days and +1 day). Open the workspace. | The +1 day item appears first in **Fix priorities** and first within its ticket. |
-| AC13.3 Urgency is clear | Overdue and due-today items are red, items due within 3 days are amber, later items are neutral. | **MAN-13.3:** In the Supabase SQL editor, set one item's deadline to today, one to tomorrow and one to a past date. Reload the workspace. | Labels read “Due today” (red), “Due tomorrow” (amber) and “Overdue by N days” (red). The overdue item is listed first. |
-| AC13.4 Submitted items drop off the list | Items with evidence submitted leave **Fix priorities** and show “Evidence submitted” instead of a countdown. | **MAN-13.4:** Submit evidence for one item (MAN-12.1) and return to the workspace. | That item is no longer in **Fix priorities**; on its ticket it shows “Evidence submitted” and is listed after outstanding items. |
-| Data isolation | Deadlines come from the owner-scoped ticket query (RLS). | **MAN-13.5:** Sign in as Owner B. | Owner B sees none of Owner A's deadlines or priorities. |
+| AC13.2 Deadline already passed | A passed deadline with no evidence shows **Overdue by N days** in red, and the ticket shows the overdue notice. | **MAN-13.2:** In the Supabase SQL editor, set an item's deadline (no evidence) to yesterday. Reload the workspace and ticket. | “Overdue by 1 day” in red, listed first in **Fix priorities**. |
+| AC13.3 Prioritized by deadline | **Fix priorities** lists outstanding items from all open tickets, earliest deadline first. Ticket items are sorted the same way. | **MAN-13.3:** Create two tickets for Owner A whose items have different deadlines (e.g. +7 days and +1 day). Open the workspace. | The +1 day item appears first in **Fix priorities** and first within its ticket. |
+| AC13.4 Urgency is clear | Overdue and due-today items are red, items due within 3 days are amber, later items are neutral. | **MAN-13.4:** In the Supabase SQL editor, set one item's deadline to today, one to tomorrow and one to a past date. Reload the workspace. | Labels read “Due today” (red), “Due tomorrow” (amber) and “Overdue by N days” (red). The overdue item is listed first. |
+| AC13.5 Submitted items drop off the list | Items with evidence submitted leave **Fix priorities** and show “Evidence submitted” instead of a countdown. | **MAN-13.5:** Submit evidence for one item (MAN-12.1) and return to the workspace. | That item is no longer in **Fix priorities**; on its ticket it shows “Evidence submitted” and is listed after outstanding items. |
+| Data isolation | Deadlines come from the owner-scoped ticket query (RLS). | **MAN-13.6:** Sign in as Owner B. | Owner B sees none of Owner A's deadlines or priorities. |
 
 ### Story 14: Review evidence submitted by a store owner
 
-**Production code:** The inspector workspace shows **Evidence to review**: every
+**Production code:** The inspector's **Home** shows **Evidence to review**: every
 flagged item on the inspector's own open tickets with status
 `pending_inspector_review`, oldest submission first, with the inspection photo
 beside the owner's evidence. `review_ticket_evidence` only lets the inspector who
@@ -195,29 +321,32 @@ becomes `resolved` once every item is. **Request new evidence** requires feedbac
 a new deadline (today or later) and returns the item to the owner (`open`,
 `review_decision: "not_resolved"`). Owners cannot resubmit a resolved item.
 
-No formal acceptance criteria were supplied with this story; these were derived from it.
+Acceptance criteria are numbered as in the Sprint 3 report.
 
 | Acceptance criterion | Production behavior | Test case | Expected result |
 | --- | --- | --- | --- |
 | AC14.1 Inspector sees submitted evidence | The queue lists pending evidence from the inspector's own tickets with both photos, the owner's note, submission time and late status. | **MAN-14.1:** As Owner A, submit evidence (MAN-12.1). Sign in as the inspector who raised the ticket. | **Evidence to review** shows the item, store, finding, inspection photo, evidence photo and note. |
-| AC14.2 Mark resolved | The item becomes **Resolved**; when it is the last open item the ticket becomes `resolved`. | **MAN-14.2:** Select **Approve fix** (optionally with a comment). Sign in as Owner A. | The item leaves the queue. Owner A sees **Resolved** with the inspector's confirmation, the item leaves **Fix priorities** and no upload form is shown. With all items resolved the ticket shows `resolved`. |
-| AC14.3 Not resolved | Feedback is required; the item returns to the owner with the feedback and optional new deadline. | **MAN-14.3:** Select **Not resolved** with no feedback, then with feedback and a new deadline. Sign in as Owner A. | Without feedback an error asks for it. With feedback, Owner A sees **Not resolved – resubmit**, the feedback and the new deadline; the item is back in **Fix priorities** and can be resubmitted. |
-| AC14.4 Only the issuing inspector can decide | The function rejects any other user with `42501`; RLS hides other inspectors' tickets. | **MAN-14.4:** Sign in as a different inspector; then, as Owner A, call `review_ticket_evidence` from the browser console. | The other inspector's queue does not include the item. The console call is rejected with “You are not authorized to review evidence for this ticket.” |
-| AC14.5 Resolved items stay resolved | `submit_ticket_evidence` rejects evidence for a resolved item; a resolved ticket accepts no new reviews or evidence. | **MAN-14.5:** As Owner A, call `submit_ticket_evidence` for a resolved item from the console. | Rejected with “The inspector has already marked this item as resolved.” |
+| AC14.2 No evidence awaiting review | With nothing pending, **Evidence to review** shows an empty state. | **MAN-14.2:** Sign in as an inspector with no pending evidence. | “No evidence is waiting for your review.” |
+| AC15.1 / AC15.3 Mark resolved (Story 15) | The item becomes **Resolved**; when it is the last open item the ticket becomes `resolved`. | **MAN-15.3:** Select **Approve fix** (optionally with a comment). Sign in as Owner A. | The item leaves the queue. Owner A sees **Resolved** with the inspector's confirmation, the item leaves **Fix priorities** and no upload form is shown. With all items resolved the ticket shows `resolved`. |
+| AC14.4 / AC14.5 Request new evidence (feedback required) | Feedback is required; the item returns to the owner with the feedback and optional new deadline. | **MAN-14.5:** Select **Request new evidence…** with no feedback. **MAN-14.4:** Then with feedback and a new deadline. Sign in as Owner A. | Without feedback an error asks for it. With feedback, Owner A sees **Not resolved – resubmit**, the feedback and the new deadline; the item is back in **Fix priorities** and can be resubmitted. |
+| AC14.6 Only the issuing inspector can decide (AC14.3 for store owners) | The function rejects any other user with `42501`; RLS hides other inspectors' tickets. | **MAN-14.6:** Sign in as a different inspector. **MAN-14.3:** As Owner A, call `review_ticket_evidence` from the browser console. | The other inspector's queue does not include the item. The console call is rejected with “You are not authorized to review evidence for this ticket.” |
+| AC15.4 Resolved items stay resolved (Story 15) | `submit_ticket_evidence` rejects evidence for a resolved item; a resolved ticket accepts no new reviews or evidence. | **MAN-15.4:** As Owner A, call `submit_ticket_evidence` for a resolved item from the console. | Rejected with “The inspector has already marked this item as resolved.” |
 
 ### Story 15: Approve a submitted fix
 
 **Production code:** **Approve fix** calls `review_ticket_evidence` with
 `resolved`. In the same transaction the item's status becomes `resolved` and an
 `item_approved` row is added to `owner_notifications` for the ticket's owner.
-The owner workspace lists unread notifications with **Mark as read** /
+The **Notifications** panel (pinned on the right on wide screens, behind the bell
+on narrower ones) lists unread notifications with **Mark as read** /
 **Mark all as read** (`mark_owner_notifications_read`).
 
 | Acceptance criterion | Production behavior | Test case | Expected result |
 | --- | --- | --- | --- |
 | AC15.1 Approval of valid evidence | The item's status changes to `resolved` and the store owner receives an `item_approved` notification naming the item and store. | **MAN-15.1:** As Owner A, submit evidence (MAN-12.1). As the issuing inspector, open **Evidence to review** and select **Approve fix**. Sign in as Owner A. | The inspector sees “Approved. The issue is resolved and the store owner has been notified.” Owner A's **Notifications** shows **Fix approved** for that item and store, and the item shows **Resolved**. |
-| Not resolved does not notify approval | Only an approval creates an `item_approved` notification. | **MAN-15.2:** As the inspector, mark another item **Not resolved** with feedback. Sign in as Owner A. | No **Fix approved** notification for that item; the feedback shows on the item instead. |
-| Notifications are private and can be cleared | RLS limits notifications to their owner; only the owner can mark them read. | **MAN-15.3:** As Owner A select **Mark as read**, then reload. Sign in as Owner B. | The notification no longer shows for Owner A. Owner B never sees Owner A's notifications. |
+| AC15.2 Approving an item without evidence | `review_ticket_evidence` refuses any decision on an item with no evidence waiting (fixed in Sprint 3, migration 20261211000000). | **MAN-15.2:** As the issuing inspector, call `review_ticket_evidence` from the browser console for an item with no evidence. | Refused: “This item has no evidence waiting for review.” The item is unchanged. |
+| Requesting new evidence does not notify approval | Only an approval creates an `item_approved` notification. | **MAN-15.5:** As the inspector, select **Request new evidence…** with feedback for another item. Sign in as Owner A. | No **Fix approved** notification for that item; the feedback shows on the item instead. |
+| Notifications are private and can be cleared | RLS limits notifications to their owner; only the owner can mark them read. | **MAN-15.6:** As Owner A select **Mark as read**, then reload. Sign in as Owner B. | The notification no longer shows for Owner A. Owner B never sees Owner A's notifications. |
 
 ### Story 16: Reject a submitted fix and schedule a follow-up physical inspection
 
@@ -236,7 +365,7 @@ remains for asking for a better photo without a visit.
 | --- | --- | --- | --- |
 | AC16.1 Rejection and re-inspection | Status → `re_inspection_required`; follow-up scheduled; owner notified with the reason. | **MAN-16.1:** As Owner A, submit evidence (MAN-12.1). As the issuing inspector, open **Evidence to review**, enter a reason, select **Reject fix…**, choose a future date and time and select **Reject and schedule re-inspection**. Sign in as Owner A. | The inspector sees the confirmation and the visit under **Scheduled follow-up inspections**. Owner A's **Notifications** shows **Fix rejected – follow-up inspection scheduled** with the reason and visit time; the item shows **Re-inspection required** and no upload form. |
 | AC16.2 Rejection without a reason | The form blocks the action, highlights and focuses the reason field and shows a prompt; the function also refuses (`22023`). | **MAN-16.2:** Leave the reason empty (or only spaces), select **Reject fix…**, choose a date and select **Reject and schedule re-inspection**. | “Provide a reason for rejecting this fix.” is shown, the reason field is marked **A reason is required.**, and the item stays **Pending inspector review**. |
-| Follow-up time must be in the future | The form and function refuse a missing or past time. | **MAN-16.3:** Enter a reason but no date (or a past time) and confirm. | “Choose a future date and time for the follow-up inspection.” Nothing changes. |
+| AC16.3 Follow-up date in the past | The form and function refuse a missing or past time. | **MAN-16.3:** Enter a reason but no date (or a past time) and confirm. | “Choose a future date and time for the follow-up inspection.” Nothing changes. |
 | Verify in person | Approving from **Scheduled follow-up inspections** resolves the item and completes the follow-up. | **MAN-16.4:** After MAN-16.1, select **Verified in person – approve fix**. Sign in as Owner A. | The follow-up leaves the list; Owner A sees **Fix approved** and the item shows it was verified in person. |
 | Owner cannot bypass the visit | `submit_ticket_evidence` refuses evidence while the item is `re_inspection_required`. | **MAN-16.5:** As Owner A, call `submit_ticket_evidence` for that item from the console. | Rejected: a follow-up inspection is scheduled for this item. |
 
@@ -249,16 +378,17 @@ back for new evidence — whose deadline is before today: `status` becomes
 `overdue` with `overdue_since`, and an `item_overdue` row is added to
 `inspector_notifications` for the inspector who raised the ticket. Items pending
 review, awaiting a follow-up visit, resolved or already overdue are untouched,
-so the check is safe to run more than once. Inspectors see **Notifications** and
-an **Overdue issues** list; owners see an **Overdue** badge and can still submit
+so the check is safe to run more than once. Inspectors see it in **Notifications** and in
+the **Overdue issues** list on **Home**; owners see an **Overdue** badge and can still submit
 late evidence (AC12.2).
 
 | Acceptance criterion | Production behavior | Test case | Expected result |
 | --- | --- | --- | --- |
 | AC17.1 Deadline passes with no evidence | The daily check sets the item to `overdue` and notifies the assigned inspector. | **MAN-17.1:** In the Supabase SQL editor, set one flagged item's `remediation_deadline` on an open ticket to yesterday (no evidence submitted), then run `select private.run_deadline_check();`. Sign in as the inspector who raised the ticket, then as the owner. | The function returns `{"overdue": 1, …}`. The inspector sees **Issue overdue** under **Notifications** and the item under **Overdue issues**; the owner sees an **Overdue** badge. |
 | AC17.2 Evidence submitted before the deadline | Items in `pending_inspector_review` are skipped. | **MAN-17.2:** Submit evidence for an item (MAN-12.1), then set its deadline to yesterday and run `select private.run_deadline_check();`. | The item is not flagged overdue, stays **Pending inspector review** and still appears in **Evidence to review**; no overdue notification is created. |
-| Runs daily and only once per item | The cron job exists; re-running does not duplicate flags or notifications. | **MAN-17.3:** Run `select jobname, schedule from cron.job;` then run the check twice. | `safeplate-daily-deadline-check` with `5 6 * * *`. The second run returns `{"overdue": 0, "warnings": 0}`. |
-| Notifications are private | RLS limits `inspector_notifications` to the inspector it was sent to. | **MAN-17.4:** Sign in as a different inspector and as a store owner. | Neither sees the overdue notification. |
+| AC17.3 Resolved item is not flagged | Resolved items are skipped. | **MAN-17.3:** Set a resolved item's deadline to yesterday and run `select private.run_deadline_check();`. | The item stays **Resolved**; no overdue notification. |
+| AC17.4 Each item flagged once (runs daily) | The cron job exists; re-running does not duplicate flags or notifications. | **MAN-17.4:** Run `select jobname, schedule from cron.job;` then run the check twice. | `safeplate-daily-deadline-check` with `5 6 * * *`. The second run returns `{"overdue": 0, "warnings": 0}`. |
+| Notifications are private (MAN-17.5) | RLS limits `inspector_notifications` to the inspector it was sent to. | **MAN-17.5:** Sign in as a different inspector and as a store owner. | Neither sees the overdue notification. |
 
 ### Story 18: Suspend a store's operating status
 
@@ -271,16 +401,17 @@ reactivates the store and notifies the owner. Owners can only edit a store's
 name and address, so they cannot change its status; suspension records cannot
 be edited or deleted by users.
 
-No formal acceptance criteria were supplied with this story; these were derived from it.
+Acceptance criteria are numbered as in the Sprint 3 report.
 
 | Acceptance criterion | Production behavior | Test case | Expected result |
 | --- | --- | --- | --- |
-| AC18.1 Suspension is officially recorded | A `store_suspensions` row stores the store, owner, inspector, time, reason and any related overdue issue; the store becomes `suspended`. | **MAN-18.1:** As an inspector, under **Overdue issues** open **Initiate suspension of …** (reason pre-filled) and select **Suspend store**. In the SQL editor run `select * from store_suspensions;`. | Confirmation shown. One active record with your user, the reason, the ticket and item; `stores.operating_status` is `suspended`. |
-| AC18.2 Visible to relevant parties | Owner: red banner, **Suspended** badge on the store and a **Store suspended** notification with the reason. Inspectors: **Store operating status** lists it for every inspector and the checklist store picker shows **Suspended**. | **MAN-18.2:** Sign in as the store owner, then as a different inspector. Then sign in as another store owner. | Owner sees the banner, badge and notification. The other inspector sees the store as suspended. The other owner sees nothing about it. |
-| AC18.3 A reason is required | The form blocks a blank reason and focuses the field; `suspend_store` also refuses it. | **MAN-18.3:** In **Suspend a store**, choose a store, leave the reason empty and select **Suspend store**. | “Provide a reason for suspending this store…” and the store stays active. |
-| AC18.4 Only inspectors can change operating status | `suspend_store` / `lift_store_suspension` refuse non-inspectors (`42501`); owners have no update privilege on `operating_status`. | **MAN-18.4:** As the store owner, from the browser console call `suspend_store` / `lift_store_suspension`, or update `stores.operating_status`. | All are refused; the status does not change. |
-| AC18.5 Suspension can be lifted and the lift is recorded | `lift_store_suspension` sets `lifted_at`, `lifted_by` and `lift_reason`, reactivates the store and notifies the owner. | **MAN-18.5:** Under **Currently suspended**, enter a reason and select **Lift suspension**. Sign in as the owner. | The store is active again; the record keeps both the suspension and the lift; the owner gets **Suspension lifted**. |
-| AC18.6 No double suspension | Only one active suspension per store. | **MAN-18.6:** Call `suspend_store` again for a suspended store. | “This store is already suspended.” |
+| AC18.1 Suspension is officially recorded | A `store_suspensions` row stores the store, owner, inspector, time, reason and any related overdue issue; the store becomes `suspended`. | **MAN-18.1:** As an inspector, under **Overdue issues** on **Home** open **Initiate suspension of …** (reason pre-filled) and select **Suspend store**. In the SQL editor run `select * from store_suspensions;`. | Confirmation shown. One active record with your user, the reason, the ticket and item; `stores.operating_status` is `suspended`. |
+| AC18.1 Visible to relevant parties | Owner: red banner, **Suspended** badge on the store and a **Store suspended** notification with the reason. Inspectors: **Store operating status** (under **Stores**) lists it for every inspector and the checklist store picker shows **Suspended**. | **MAN-18.6:** Sign in as the store owner, then as a different inspector. Then sign in as another store owner. | Owner sees the banner, badge and notification. The other inspector sees the store as suspended. The other owner sees nothing about it. |
+| AC18.2 A reason is required | The form blocks a blank reason and focuses the field; `suspend_store` also refuses it. | **MAN-18.2:** In **Suspend a store**, choose a store, leave the reason empty and select **Suspend store**. | “Provide a reason for suspending this store…” and the store stays active. |
+| AC18.3 Only inspectors can change operating status | `suspend_store` / `lift_store_suspension` refuse non-inspectors (`42501`); owners have no update privilege on `operating_status`. | **MAN-18.3:** As the store owner, from the browser console call `suspend_store` / `lift_store_suspension`, or update `stores.operating_status`. | All are refused; the status does not change. |
+| AC18.4 Suspension can be lifted and the lift is recorded | `lift_store_suspension` sets `lifted_at`, `lifted_by` and `lift_reason`, reactivates the store and notifies the owner. | **MAN-18.4:** Under **Currently suspended**, enter a reason and select **Lift suspension**. Sign in as the owner. | The store is active again; the record keeps both the suspension and the lift; the owner gets **Suspension lifted**. |
+| AC18.5 Inspecting a suspended store | A suspended store can still be inspected; the store picker labels it **Suspended**. | **MAN-18.5:** As an inspector, select a suspended store on the checklist. | The checklist opens and the store shows a **Suspended** badge. |
+| No double suspension | Only one active suspension per store. | **MAN-18.7:** Call `suspend_store` again for a suspended store. | “This store is already suspended.” |
 
 ### Story 19: Warn store owners as a deadline approaches
 
@@ -293,15 +424,15 @@ The check returns `{"overdue": n, "warnings": n}`. Owners see **Deadline
 approaching** with the item, store, deadline countdown, the suspension
 consequence and an **Upload evidence** link.
 
-No formal acceptance criteria were supplied with this story; these were derived from it.
+Acceptance criteria are numbered as in the Sprint 3 report.
 
 | Acceptance criterion | Production behavior | Test case | Expected result |
 | --- | --- | --- | --- |
 | AC19.1 Warning before the deadline | An item needing action with a deadline today or within 3 days triggers one owner notification. | **MAN-19.1:** In the SQL editor set an item's deadline (no evidence) to 2 days from today and run `select private.run_deadline_check();`. Sign in as the owner. | `{"overdue": 0, "warnings": 1}`. **Deadline approaching** names the item and store, shows “Due in 2 days”, warns that missed deadlines can lead to suspension and links to **Upload evidence**. |
 | AC19.2 No warning once evidence is in or the issue is resolved | Items pending review, awaiting a follow-up visit, resolved or overdue are skipped. | **MAN-19.2:** Submit evidence for an item due tomorrow, then run the check. | No warning for that item. |
-| AC19.3 Warned once per deadline | Re-running does not duplicate; an extended deadline is warned about again when it comes within 3 days. | **MAN-19.3:** Run the check twice. Then, as the inspector, **Request new evidence…** with a new deadline 2 days out and run the check. | The second run returns `{"warnings": 0}`. The extended deadline produces one new warning. |
-| AC19.4 Only the store owner is warned | Warnings are `owner_notifications` for the ticket's owner (RLS). | **MAN-19.4:** Sign in as another store owner and as an inspector. | Neither sees the warning. |
-| AC19.5 Items further out are not warned yet | Deadlines more than 3 days away are skipped until they come within range. | **MAN-19.5:** Set a deadline 5 days out and run the check. | No warning until the check runs 3 days before the deadline. |
+| AC19.4 Warned once per deadline | Re-running does not duplicate; an extended deadline is warned about again when it comes within 3 days. | **MAN-19.4:** Run the check twice. Then, as the inspector, **Request new evidence…** with a new deadline 2 days out and run the check. | The second run returns `{"warnings": 0}`. The extended deadline produces one new warning. |
+| AC19.5 Only the store owner is warned | Warnings are `owner_notifications` for the ticket's owner (RLS). | **MAN-19.5:** Sign in as another store owner and as an inspector. | Neither sees the warning. |
+| AC19.3 Items further out are not warned yet | Deadlines more than 3 days away are skipped until they come within range. | **MAN-19.3:** Set a deadline 5 days out and run the check. | No warning until the check runs 3 days before the deadline. |
 
 ### Story 20: Inspector retrieves the full inspection history for any store
 
@@ -309,15 +440,16 @@ No formal acceptance criteria were supplied with this story; these were derived 
 returns the store, every inspection of it newest first — whichever inspector
 carried it out, with that inspector's name, the checklist and its remediation
 ticket — and the store's suspension record. Inspectors open it from **Store
-history** in their workspace (`/inspector/stores/[storeId]`), which shows pass
+history** from **Stores** (`/inspector/stores/[storeId]`), which shows pass
 rate, repeat violations, violation trends, every inspection and suspensions.
 
 | Acceptance criterion | Production behavior | Test case | Expected result |
 | --- | --- | --- | --- |
 | AC20.1 Inspector retrieves history for any store | For a signed-in inspector and a valid store ID, the function returns the full list of past inspections for that store, including those by other inspectors. | **MAN-20.1:** Have two inspectors each submit an inspection for Store A. Sign in as one of them, open **Store history** and select Store A. | **All inspections** lists both inspections newest first with date, inspector, result, failed items, comments, deadlines and remediation status; totals and pass rate match. |
-| History for a store you never inspected | Same function; not limited to the caller's own inspections. | **MAN-20.2:** Open a store inspected only by another inspector. | Its inspections are listed. |
-| Invalid or unknown store ID | The page shows **Store not found**. | **MAN-20.3:** Open `/inspector/stores/not-a-store` and `/inspector/stores/00000000-0000-0000-0000-000000000000`. | **Store not found** in both cases. |
-| Non-inspectors cannot use it | The function refuses non-inspectors (`42501`); `/inspector/...` redirects owners. | **MAN-20.4:** As a store owner, call `get_store_inspection_history` from the console. | Refused for stores they do not own (see story 21). |
+| AC20.2 Store with no inspections | The history is empty and says so. | **MAN-20.2:** Open the history of a store that has never been inspected. | “This store has not been inspected yet.”; totals show 0. |
+| History for a store you never inspected (MAN-20.4) | Same function; not limited to the caller's own inspections. | **MAN-20.4:** Open a store inspected only by another inspector. | Its inspections are listed. |
+| AC20.3 Invalid store ID | The page shows **Store not found**. | **MAN-20.3:** Open `/inspector/stores/not-a-store` and `/inspector/stores/00000000-0000-0000-0000-000000000000`. | **Store not found** in both cases. |
+| Non-inspectors cannot use it (MAN-20.5) | The function refuses non-inspectors (`42501`); `/inspector/...` redirects owners. | **MAN-20.5:** As a store owner, call `get_store_inspection_history` from the console. | Refused for stores they do not own (see story 21). |
 
 ### Story 21: Store owner retrieves the inspection history for their own store only
 
@@ -325,15 +457,16 @@ rate, repeat violations, violation trends, every inspection and suspensions.
 also serves store owners, for stores they own. For any other store ID — another
 owner's store or one that does not exist — it raises the same `42501`
 authorization error, so owners cannot discover other stores. Owners open it
-from **Inspection history** on each linked store (`/owner/stores/[storeId]`),
+from **Inspection history** on each store under **Stores** (`/owner/stores/[storeId]`),
 which shows the same trends, inspections and suspension record as story 20.
 
 | Acceptance criterion | Production behavior | Test case | Expected result |
 | --- | --- | --- | --- |
 | AC21.1 Owner retrieves their own store's history | For an owner of Store A, the function returns the full list of Store A's inspections (all inspectors). | **MAN-21.1:** Sign in as Owner A and select **Inspection history** under Store A. | All of Store A's inspections, newest first, with results, failed items, remediation status, trends and the suspension record. |
 | AC21.2 Owner requests another store's history | The function refuses with `42501`; the page shows **Not authorized** and the authorization error. | **MAN-21.2:** As Owner B, open Store B's history and copy its URL. Sign in as Owner A and open that URL. | **Not authorized** – “You are not authorized to view this store's inspection history.” No Store B data is shown. |
-| Unknown or invalid store ID | Same authorization error for owners (no probing). | **MAN-21.3:** As Owner A open `/owner/stores/00000000-0000-0000-0000-000000000000`. | **Not authorized**, identical to MAN-21.2. |
-| Inspector access unchanged | Inspectors still get any store (story 20). | **MAN-21.4:** Repeat MAN-20.1. | Unchanged. |
+| AC21.3 Own store with no inspections | The owner sees an empty history for a linked store that has never been inspected. | **MAN-21.3:** As an owner, open **Inspection history** for a newly linked store. | “This store has not been inspected yet.”; no error. |
+| Unknown or invalid store ID (MAN-21.4) | Same authorization error for owners (no probing). | **MAN-21.4:** As Owner A open `/owner/stores/00000000-0000-0000-0000-000000000000`. | **Not authorized**, identical to MAN-21.2. |
+| Inspector access unchanged | Inspectors still get any store (story 20). | **MAN-21.5:** Repeat MAN-20.1. | Unchanged. |
 
 ## Sprint 3: closed acceptance-criteria gaps
 
@@ -349,10 +482,10 @@ which shows the same trends, inspections and suspension record as story 20.
 | --- | --- | --- |
 | AC1.1 / AC1.2 | **MAN-S3-1.1:** Register a new inspector, then a new store owner (email confirmation off). | Each lands on their workspace with “You have registered as an F&B inspector / a store owner. Your account is ready.” With confirmation on, the form shows the same confirmation and asks the person to confirm their email. |
 | AC1.7 | **MAN-S3-1.7:** Open `/register`, fill every field but choose no role, submit. | No account is created; “Select a role: F&B inspector or store owner.” No role is preselected. |
-| AC3.1 | **MAN-S3-3.1:** As an inspector, register licence `FB-10234` (“Harbor Bakery”) under **Register a licensed store**. As Owner A, enter `fb 10234` under **Link a store**. | “Harbor Bakery is now linked to your account.” The store shows on Owner A’s dashboard with “Licence FB-10234”. |
+| AC3.1 | **MAN-S3-3.1:** As an inspector, register licence `FB-10234` (“Harbor Bakery”) under **Stores › Register a licensed store**. As Owner A, enter `fb 10234` under **Stores › Link a store**. | “Harbor Bakery is now linked to your account.” The store shows under Owner A’s **Stores** with “Licence FB-10234”. |
 | AC3.2 | **MAN-S3-3.2:** As Owner A, enter licence `NOPE-999`. | Not linked; “No store is registered under that licence number…” |
 | AC3.3 | **MAN-S3-3.3:** As Owner B, enter `FB-10234`. | Not linked; “That store is already linked to another owner’s account.” |
-| AC3.4 | **MAN-S3-3.4:** As Owner A with two linked stores that both have tickets, use **Viewing:** to choose each store, then **All stores**. | Tickets and fix priorities show only the chosen store; the chosen store is highlighted; **All stores** shows both. |
+| AC3.4 | **MAN-S3-3.4:** As Owner A with two linked stores that both have tickets, use the store dropdown beside the **Home** heading to choose each store, then **All stores**; repeat on **Tickets**. | Tickets and fix priorities show only the chosen store; the dropdown shows the chosen store; **All stores** shows both. |
 | AC4.1 | **MAN-S3-4.1:** As an inspector select a linked store. In the SQL editor run `select status, overall_status, inspector_id, created_at from inspections where status = 'in_progress';`. | The checklist opens unmarked with “In progress · Started <date> by <inspector>”. One `in_progress` row exists with the date and inspector and no result. Selecting the store again resumes it; **Discard** removes it; submitting turns it `submitted` and raises any ticket. |
 | AC4.1 | **MAN-S3-4.1b:** Select a store registered by licence that no owner has linked. | No inspection starts; the inspector is told the owner has not linked the store yet. |
 | AC4.1 | **MAN-S3-4.1c:** As the store owner, open the store’s inspection history while an inspection is in progress. | The in-progress inspection is not listed. |
@@ -364,9 +497,9 @@ which shows the same trends, inspections and suspension record as story 20.
 
 | Feature | Test case | Expected result |
 | --- | --- | --- |
-| Store directory search | **MAN-F.1:** As an inspector, type part of a store name, a licence number with a space instead of the dash (e.g. `fb 10234`), or part of an address into **Search stores**. | Only matching stores remain; "Showing X of Y stores" updates. The ✕ button clears the search. |
+| Store directory search | **MAN-F.1:** As an inspector, type part of a store name, a licence number with a space instead of the dash (e.g. `fb 10234`), or part of an address into **Search stores** under **Stores**. | Only matching stores remain; "Showing X of Y stores" updates. The ✕ button clears the search. |
 | Store status filter | **MAN-F.2:** Select **Suspended**, then **Not linked**, then **Active**. | Each button shows its count; the list shows only stores with that status. A search with no matches offers **Clear filters**. |
-| Store picker search | **MAN-F.3:** With more than 5 stores, search above **1. Select a store** on the checklist. | The list narrows; a store already selected stays visible. With 5 or fewer stores no search box is shown. |
+| Store picker search | **MAN-F.3:** With more than 5 stores, search above **Select a store** under **Inspect**. | The list narrows; a store already selected stays visible. With 5 or fewer stores no search box is shown. |
 | Owner ticket filters | **MAN-F.4:** As an owner, search tickets by store, issue (e.g. "fridge") or inspector comment, and select **Open**, **Overdue only** and **Resolved**. | Only matching tickets remain. Tickets with an overdue item show an **Overdue** badge and are the ones under **Overdue only**. |
 
 ## Enhancement: printable inspection report
