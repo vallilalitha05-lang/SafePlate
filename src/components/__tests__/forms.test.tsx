@@ -59,6 +59,17 @@ describe("Stories 1–2: RegisterForm", () => {
     expect(await screen.findByRole("status")).toHaveTextContent(/Check your inbox to confirm your email/);
     expect(router.replace).not.toHaveBeenCalled();
   });
+
+  it("AC1.3 says the email is already registered instead of promising a confirmation email", async () => {
+    supabase.auth.signUp.mockResolvedValue({ data: { session: null, user: { id: "u", identities: [] } }, error: null });
+    const user = userEvent.setup(); render(<RegisterForm />);
+    await user.click(screen.getAllByRole("radio").find((r) => (r as HTMLInputElement).value === "store_owner")!);
+    await fill(user);
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("An account with this email address already exists. Sign in instead.");
+    expect(screen.queryByText(/Check your inbox/)).toBeNull();
+    expect(router.replace).not.toHaveBeenCalled();
+  });
 });
 
 describe("Stories 1–2: LoginForm", () => {

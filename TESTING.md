@@ -13,7 +13,7 @@ Automated unit tests run with Vitest (`pnpm test`):
 - `src/test/fuzz/` — property-based fuzz tests (fast-check) on the helpers and the
   database functions; see **Fuzz testing** below.
 
-In total 262 tests in 20 files. GitHub Actions runs them, with lint, type check
+In total 263 tests in 20 files. GitHub Actions runs them, with lint, type check
 and build, on every push and pull request.
 
 This file also lists manual acceptance tests for every user story. Acceptance
@@ -38,7 +38,7 @@ Every acceptance criterion in the Sprint 3 report (Stories 1–25), numbered as 
 | --- | --- | --- | --- |
 | 1.1 | Registration as an inspector | forms.test.tsx › registers with the chosen role and opens that role's workspace; sprint3.test.ts › names the role the account was registered with; accounts-and-stores.test.ts › creates a profile with the chosen role and name | MAN-1.1, MAN-S3-1.1 |
 | 1.2 | Registration as a store owner | same tests as 1.1 | MAN-1.1, MAN-S3-1.1 |
-| 1.3 | Existing email address | — | MAN-1.3 |
+| 1.3 | Existing email address | forms.test.tsx › AC1.3 says the email is already registered instead of promising a confirmation email | MAN-1.3 |
 | 1.4 | Invalid password | validation.test.ts › rejects a password shorter than 8 characters | — |
 | 1.5 | Mismatched passwords | validation.test.ts › rejects mismatched passwords; forms.test.tsx › refuses mismatched passwords before any request | — |
 | 1.6 | Invalid email address | validation.test.ts › rejects an invalid email address; rejects an empty email | — |
@@ -141,7 +141,7 @@ Every acceptance criterion in the Sprint 3 report (Stories 1–25), numbered as 
 | 25.3 | Guided checklist | — | MAN-25.3 |
 | 25.4 | Works on a phone | — | MAN-25.4 |
 
-104 criteria: 94 have automated tests, 99 have manual tests, and every criterion has at least one.
+104 criteria: 95 have automated tests, 99 have manual tests, and every criterion has at least one.
 
 ## Production code map
 
