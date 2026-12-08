@@ -12,6 +12,7 @@ export type ChecklistEntry = {
 export type HistoryInspection = {
   id: string;
   created_at: string;
+  submitted_at?: string | null;
   overall_status: "pass" | "fail";
   notes: string | null;
   checklist: ChecklistEntry[];
@@ -30,7 +31,7 @@ export type HistorySuspension = {
 };
 
 export type StoreHistory = {
-  store: { id: string; name: string; address: string | null; operating_status: OperatingStatus; linked_at: string };
+  store: { id: string; name: string; address: string | null; license_number?: string | null; operating_status: OperatingStatus; linked_at: string };
   inspections: HistoryInspection[];
   suspensions: HistorySuspension[];
 };

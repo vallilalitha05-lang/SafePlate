@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft, ImageIcon, ImageOff, ShieldAlert, TicketCheck } from "lucide-react";
+import { ArrowLeft, FileText, ImageIcon, ImageOff, ShieldAlert, TicketCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EvidenceUploadForm } from "@/components/dashboard/evidence-upload-form";
@@ -17,6 +17,8 @@ type TicketRow = {
   id: string;
   status: string;
   owner_id: string;
+  store_id?: string;
+  inspection_id?: string;
   flagged_items: FlaggedItem[];
   created_at: string;
   stores: { name: string }[] | { name: string } | null;
@@ -41,7 +43,7 @@ export default async function OwnerTicketPage({ params }: { params: Promise<{ ti
   // RLS only returns tickets owned by the signed-in owner; the owner_id check is
   // a second guard. Anything else is treated as an unauthorized attempt (AC12.3).
   const { data } = uuidPattern.test(ticketId)
-    ? await supabase.from("remediation_tickets").select("id, status, owner_id, flagged_items, created_at, stores(name)").eq("id", ticketId).maybeSingle()
+    ? await supabase.from("remediation_tickets").select("id, status, owner_id, store_id, inspection_id, flagged_items, created_at, stores(name)").eq("id", ticketId).maybeSingle()
     : { data: null };
   const ticket = data as TicketRow | null;
 
@@ -73,6 +75,7 @@ export default async function OwnerTicketPage({ params }: { params: Promise<{ ti
       <CardHeader>
         <div className="flex flex-wrap items-center justify-between gap-2"><CardTitle className="flex items-center gap-2"><TicketCheck className="h-5 w-5 text-primary" />{storeName(ticket.stores)}</CardTitle><Badge>{ticket.status}</Badge></div>
         <CardDescription>Issued <LocalDateTime value={ticket.created_at} dateOnly />. Issues are listed by remediation deadline, soonest first. Upload a photo showing each flagged issue has been fixed and submit it for inspector review.</CardDescription>
+        {ticket.store_id && ticket.inspection_id && <Link href={`/reports/${ticket.store_id}/${ticket.inspection_id}`} className="inline-flex items-center gap-2 text-sm font-medium text-primary underline-offset-4 hover:underline"><FileText className="h-4 w-4" />Printable inspection report</Link>}
       </CardHeader>
       <CardContent>
         <ul className="space-y-4">{sortByDeadline(ticket.flagged_items).map((item, index) => {

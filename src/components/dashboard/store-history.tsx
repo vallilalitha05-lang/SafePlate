@@ -1,4 +1,5 @@
-import { Ban, CheckCircle2, ClipboardList, History, MapPin, Repeat, ShieldCheck, TrendingUp, XCircle } from "lucide-react";
+import Link from "next/link";
+import { Ban, CheckCircle2, ClipboardList, FileText, History, MapPin, Repeat, ShieldCheck, TrendingUp, XCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { LocalDateTime } from "@/components/ui/local-date-time";
@@ -70,6 +71,7 @@ export function StoreHistoryView({ history, viewer }: { history: StoreHistory; v
               </li>;
             })}</ul>}
             {inspection.notes && <p className="mt-3 text-sm"><span className="font-medium">Notes:</span> {inspection.notes}</p>}
+            <Link href={`/reports/${store.id}/${inspection.id}`} className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-primary underline-offset-4 hover:underline"><FileText className="h-4 w-4" />Printable report</Link>
           </li>;
         })}</ol>}
       </CardContent>

@@ -50,3 +50,19 @@
 
 * { @apply border-border; }
 body { @apply bg-background text-foreground antialiased; }
+
+/* Printable inspection report: fit a US Letter page with modest margins and
+   keep colours (pass/fail, status badges) when printing or saving as PDF. */
+@media print {
+  @page {
+    size: letter;
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    background: #fff;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
