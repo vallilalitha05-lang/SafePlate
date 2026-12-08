@@ -28,23 +28,26 @@ function AllCaughtUp() {
  */
 export function AppShell({ role, name, demo, nav, notificationCount, notifications, children }: { role: AppRole; name: string | null; demo: boolean; nav: NavItem[]; notificationCount: number; notifications?: ReactNode; children: ReactNode }) {
   const roleLabel = role === "inspector" ? "F&B inspector" : "Store owner";
+  const initials = (name ?? roleLabel).split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word.charAt(0).toUpperCase()).join("");
   const panel = notificationCount > 0 && notifications ? notifications : <AllCaughtUp />;
   return <div className="min-h-screen bg-background lg:flex">
-    <aside className="border-b bg-card lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-60 lg:shrink-0 lg:flex-col lg:border-b-0 lg:border-r">
-      <div className="flex items-center gap-2.5 px-5 py-4 lg:py-5">
-        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground"><ShieldCheck className="h-[18px] w-[18px]" /></span>
-        <span className="text-[17px] font-semibold tracking-tight">SafePlate</span>
+    <aside className="border-b bg-card lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col lg:border-b-0 lg:border-r">
+      <div className="flex items-center gap-3 px-5 py-4 lg:px-6 lg:pb-6 lg:pt-6">
+        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-[0_2px_6px_rgba(21,128,61,0.35)]"><ShieldCheck className="h-5 w-5" /></span>
+        <span className="leading-tight"><span className="block text-[17px] font-semibold tracking-tight">SafePlate</span><span className="hidden text-xs text-muted-foreground lg:block">Food safety inspections</span></span>
         <div className="ml-auto flex items-center gap-2 xl:hidden">
           <NotificationBell count={notificationCount}>{notificationCount > 0 ? notifications : undefined}</NotificationBell>
           <form action={signOut} className="lg:hidden"><button aria-label="Sign out" className="flex h-10 w-10 items-center justify-center rounded-lg border bg-background hover:bg-muted"><LogOut className="h-4 w-4" /></button></form>
         </div>
       </div>
       <Suspense fallback={<div className="h-10" />}><ShellNav items={nav} /></Suspense>
-      <div className="hidden border-t px-5 py-4 text-sm lg:mt-auto lg:block">
-        <p className="truncate font-medium">{name ?? roleLabel}</p>
-        <p className="text-xs text-muted-foreground">{roleLabel}</p>
-        {demo && <p title="A shared demo account: anyone using the demo sees and changes the same data." className="mt-2 inline-block rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800">Demo account</p>}
-        <form action={signOut} className="mt-3"><button className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><LogOut className="h-4 w-4" />Sign out</button></form>
+      <div className="hidden p-3 lg:mt-auto lg:block">
+        {demo && <p title="A shared demo account: anyone using the demo sees and changes the same data." className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900"><span className="font-semibold">Demo account.</span> Changes are shared with everyone using the demo.</p>}
+        <div className="flex items-center gap-3 rounded-xl border bg-background p-2.5">
+          <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary">{initials}</span>
+          <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{name ?? roleLabel}</p><p className="truncate text-xs text-muted-foreground">{name ? roleLabel : demo ? "Demo account" : ""}</p></div>
+          <form action={signOut}><button aria-label="Sign out" title="Sign out" className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"><LogOut className="h-4 w-4" /></button></form>
+        </div>
       </div>
     </aside>
     <main className="min-w-0 flex-1"><div className="mx-auto max-w-5xl px-5 py-8 lg:px-8">{children}</div></main>

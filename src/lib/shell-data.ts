@@ -28,9 +28,9 @@ export async function loadOwnerShell(): Promise<{ nav: NavItem[]; notifications:
   return {
     notifications: views,
     nav: [
-      { key: "today", label: "Home", href: "/owner", base: "/owner", views: ["today"], count: toFix, urgent: toFix > 0 },
-      { key: "tickets", label: "Tickets", href: "/owner?view=tickets", base: "/owner", views: ["tickets"], prefixes: ["/owner/tickets/"], count: open.length },
-      { key: "stores", label: "Stores", href: "/owner?view=stores", base: "/owner", views: ["stores"], prefixes: ["/owner/stores/"], count: suspended, urgent: suspended > 0 },
+      { key: "today", icon: "home", label: "Home", href: "/owner", base: "/owner", views: ["today"], count: toFix, urgent: toFix > 0 },
+      { key: "tickets", icon: "tickets", label: "Tickets", href: "/owner?view=tickets", base: "/owner", views: ["tickets"], prefixes: ["/owner/tickets/"], count: open.length },
+      { key: "stores", icon: "stores", label: "Stores", href: "/owner?view=stores", base: "/owner", views: ["stores"], prefixes: ["/owner/stores/"], count: suspended, urgent: suspended > 0 },
     ],
   };
 }
@@ -53,9 +53,9 @@ export async function loadInspectorShell(): Promise<{ nav: NavItem[]; notificati
   return {
     notifications: ((notificationRows ?? []) as unknown as InspectorNotificationRow[]).map(toInspectorNotification),
     nav: [
-      { key: "today", label: "Home", href: "/inspector", base: "/inspector", views: ["today"], count: todo, urgent: overdue > 0 },
-      { key: "inspect", label: "Inspect", href: "/inspector?view=inspect", base: "/inspector", views: ["inspect"], count: (inProgress ?? []).length },
-      { key: "stores", label: "Stores", href: "/inspector?view=stores", base: "/inspector", views: ["stores"], prefixes: ["/inspector/stores/"], count: suspended, urgent: suspended > 0 },
+      { key: "today", icon: "home", label: "Home", href: "/inspector", base: "/inspector", views: ["today"], count: todo, urgent: overdue > 0 },
+      { key: "inspect", icon: "inspect", label: "Inspect", href: "/inspector?view=inspect", base: "/inspector", views: ["inspect"], count: (inProgress ?? []).length },
+      { key: "stores", icon: "stores", label: "Stores", href: "/inspector?view=stores", base: "/inspector", views: ["stores"], prefixes: ["/inspector/stores/"], count: suspended, urgent: suspended > 0 },
     ],
   };
 }
