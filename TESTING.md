@@ -46,8 +46,8 @@ Every acceptance criterion in the Sprint 3 report (Stories 1–25), numbered as 
 | 1.8 | Malicious username | validation.test.ts › rejects a SQL-injection string | — |
 | 2.1 | Successful login | forms.test.tsx › sends inspectors to /inspector and store owners to /owner; auth.test.ts › returns the signed-in user's name, role and email | MAN-2.1 |
 | 2.2 | Incorrect password | forms.test.tsx › shows an error for wrong credentials | MAN-2.2 |
-| 2.3 | Malicious username (SQL injection) | validation.test.ts › rejects a SQL-injection string | MAN-2.3 |
-| 2.4 | Non-existent username | forms.test.tsx › shows an error for wrong credentials | MAN-2.4 |
+| 2.3 | Unknown account (non-existent email) | forms.test.tsx › shows an error for wrong credentials | MAN-2.3 |
+| 2.4 | Malicious input (SQL injection) | validation.test.ts › rejects a SQL-injection string | MAN-2.4 |
 | 3.1 | Successful linking of a store | accounts-and-stores.test.ts › links a store to the owner who enters its licence number, ignoring case and spaces; forms.test.tsx › links the store and confirms by name | MAN-S3-3.1 |
 | 3.2 | Unknown licence number | accounts-and-stores.test.ts › refuses an unknown licence number; forms.test.tsx › explains an unknown licence number and a store linked to another owner; sprint3.test.ts › explains an unknown licence number | MAN-S3-3.2 |
 | 3.3 | Store owned by someone else | accounts-and-stores.test.ts › refuses a store already linked to another owner, and re-linking your own; sprint3.test.ts › explains a store already linked to another owner | MAN-S3-3.3 |
@@ -181,8 +181,8 @@ the profile trigger creates the matching `profiles` record.
 | --- | --- | --- | --- |
 | AC2.1 Successful login | `signInWithPassword` authenticates and redirects based on the database profile role. | **MAN-2.1:** Sign in with valid inspector credentials, then valid owner credentials. | Each account is authenticated and reaches the correct dashboard. |
 | AC2.2 Incorrect password | Authentication errors retain the user on the sign-in page. | **MAN-2.2:** Use a valid registered email with a wrong password. | No login occurs and “Invalid email or password” is displayed. |
-| AC2.3 Malicious username / SQL injection | Email format validation rejects malformed input before authentication; Supabase Auth does not interpolate SQL. | **MAN-2.3:** Enter `' OR 1=1 --` as the email and any password. | No login occurs and “Enter a valid email address and password” is displayed. |
-| AC2.4 Non-existent username | Supabase Auth returns the same error as for a wrong password, so the app does not reveal which emails are registered. | **MAN-2.4:** Sign in with an email that has no account. | No login occurs and “Invalid email or password” is displayed. |
+| AC2.3 Unknown account | Supabase Auth returns the same error as for a wrong password, so the app does not reveal which emails are registered. | **MAN-2.3:** Sign in with an email that has no account. | No login occurs and “Invalid email or password” is displayed. |
+| AC2.4 Malicious input / SQL injection | Email format validation rejects malformed input before authentication; Supabase Auth does not interpolate SQL. | **MAN-2.4:** Enter `' OR 1=1 --` as the email and any password. | No login occurs and “Enter a valid email address and password” is displayed. |
 
 ### Navigation behavior
 
