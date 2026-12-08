@@ -47,13 +47,13 @@ export default async function OwnerTicketPage({ params }: { params: Promise<{ ti
     : { data: null };
   const ticket = data as TicketRow | null;
 
-  const back = <Link href="/owner" className="inline-flex items-center gap-2 text-sm font-medium text-primary underline-offset-4 hover:underline"><ArrowLeft className="h-4 w-4" />Back to workspace</Link>;
+  const back = <Link href="/owner?view=tickets" className="inline-flex items-center gap-2 text-sm font-medium text-primary underline-offset-4 hover:underline"><ArrowLeft className="h-4 w-4" />Back to tickets</Link>;
 
   if (!ticket || ticket.owner_id !== userId) {
-    return <main className="min-h-screen bg-muted/40"><section className="mx-auto max-w-3xl px-6 py-12">
+    return <section>
       {back}
       <Card className="mt-6 border-destructive/30"><CardHeader><CardTitle role="alert" className="flex items-center gap-2 text-destructive"><ShieldAlert className="h-5 w-5" />Not authorized</CardTitle><CardDescription>{authorizationError} Evidence can only be submitted by the owner of the store the ticket was issued to.</CardDescription></CardHeader></Card>
-    </section></main>;
+    </section>;
   }
 
   const paths = ticket.flagged_items.flatMap((item) => [
@@ -69,7 +69,7 @@ export default async function OwnerTicketPage({ params }: { params: Promise<{ ti
   const photoUrls: Record<string, string> = Object.fromEntries(signed.flat());
   const isOpen = ticket.status === "open";
 
-  return <main className="min-h-screen bg-muted/40"><section className="mx-auto max-w-3xl px-6 py-12">
+  return <section>
     {back}
     <Card className="mt-6">
       <CardHeader>
@@ -102,5 +102,5 @@ export default async function OwnerTicketPage({ params }: { params: Promise<{ ti
         })}</ul>
       </CardContent>
     </Card>
-  </section></main>;
+  </section>;
 }

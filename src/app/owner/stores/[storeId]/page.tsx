@@ -25,17 +25,17 @@ export default async function OwnerStoreHistoryPage({ params }: { params: Promis
   const back = <Link href="/owner?view=stores" className="inline-flex items-center gap-2 text-sm font-medium text-primary underline-offset-4 hover:underline"><ArrowLeft className="h-4 w-4" />Back to stores</Link>;
 
   if (error || !data) {
-    return <main className="min-h-screen bg-muted/40"><section className="mx-auto max-w-4xl px-6 py-12">
+    return <section>
       {back}
       <Card className="mt-6 border-destructive/30"><CardHeader>
         <CardTitle role="alert" className="flex items-center gap-2 text-destructive"><ShieldAlert className="h-5 w-5" />Not authorized</CardTitle>
         <CardDescription>{historyAuthorizationError} Store owners can only view the inspection history of stores linked to their own account.</CardDescription>
       </CardHeader></Card>
-    </section></main>;
+    </section>;
   }
 
-  return <main className="min-h-screen bg-muted/40"><section className="mx-auto max-w-4xl px-6 py-12">
+  return <section>
     {back}
     <div className="mt-6"><StoreHistoryView history={data as StoreHistory} viewer="store_owner" /></div>
-  </section></main>;
+  </section>;
 }

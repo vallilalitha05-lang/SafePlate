@@ -7,12 +7,9 @@ import type { FlaggedItem } from "@/lib/evidence";
 import { compareByDeadline, formatDeadline, needsAction } from "@/lib/deadlines";
 import { SummaryCards, type SummaryCard } from "@/components/dashboard/summary-cards";
 import { DeadlineBadge } from "@/components/dashboard/deadline-badge";
-import { OwnerNotifications } from "@/components/dashboard/owner-notifications";
 import { SuspensionBanner } from "@/components/dashboard/suspension-banner";
-import { AppShell, type NavItem } from "@/components/dashboard/app-shell";
 import type { ActiveSuspension } from "@/lib/suspensions";
 import { storeNameOf, type StoreRelation } from "@/lib/stores";
-import type { NotificationView } from "@/lib/notifications";
 import { ItemStatusBadges } from "@/components/dashboard/item-status";
 import { StoreLinkForm } from "@/components/dashboard/store-link-form";
 import { TicketList } from "@/components/dashboard/ticket-list";
@@ -53,18 +50,18 @@ function RegisteredNotice({ isInspector }: { isInspector: boolean }) {
 
 /**
  * Both workspaces. Inspectors pass their page's sections as children with
- * their own nav; store owners get Today, Tickets and Stores views built here.
+ * a heading; store owners get Today, Tickets and Stores views built here.
  */
-export function Workspace({ role, name, stores = [], tickets = [], notifications = [], suspensions = [], photoUrls = {}, registered = false, selectedStoreId, summary = [], demo = false, view = "today", nav, bell, bellCount, heading, children }: { role: AppRole; name: string | null; stores?: LinkedStore[]; tickets?: RemediationTicket[]; notifications?: NotificationView[]; suspensions?: ActiveSuspension[]; photoUrls?: Record<string, string>; registered?: boolean; selectedStoreId?: string; summary?: SummaryCard[]; demo?: boolean; view?: string; nav?: NavItem[]; bell?: ReactNode; bellCount?: number; heading?: ReactNode; children?: ReactNode }) {
+export function Workspace({ role, name, stores = [], tickets = [], suspensions = [], photoUrls = {}, registered = false, selectedStoreId, summary = [], view = "today", heading, children }: { role: AppRole; name: string | null; stores?: LinkedStore[]; tickets?: RemediationTicket[]; suspensions?: ActiveSuspension[]; photoUrls?: Record<string, string>; registered?: boolean; selectedStoreId?: string; summary?: SummaryCard[]; view?: string; heading?: ReactNode; children?: ReactNode }) {
   const isInspector = role === "inspector";
 
   if (isInspector) {
-    return <AppShell role={role} name={name} demo={demo} nav={nav ?? []} active={view} bell={bell} bellCount={bellCount ?? 0}>
+    return <>
       {heading}
       {registered && <RegisteredNotice isInspector />}
       {view === "today" && summary.length > 0 && <SummaryCards cards={summary} />}
       <div className="mt-6 space-y-6">{children}</div>
-    </AppShell>;
+    </>;
   }
 
   const priorities = tickets
@@ -72,7 +69,6 @@ export function Workspace({ role, name, stores = [], tickets = [], notifications
     .flatMap((ticket) => ticket.flagged_items.filter(needsAction).map((item) => ({ ticketId: ticket.id, store: storeNameOf(ticket.stores), item })))
     .sort((a, b) => compareByDeadline(a.item, b.item));
   const nextDeadline = priorities.find(({ item }) => item.remediation_deadline)?.item.remediation_deadline ?? null;
-  const openTickets = tickets.filter((ticket) => ticket.status === "open").length;
   const suspendedCount = stores.filter((store) => store.operating_status === "suspended").length;
   const storeQuery = selectedStoreId ? `&store=${selectedStoreId}` : "";
   const ownerSummary: SummaryCard[] = [
@@ -80,20 +76,15 @@ export function Workspace({ role, name, stores = [], tickets = [], notifications
     { title: "Next deadline", value: nextDeadline ? shortDate(nextDeadline) : "None", detail: nextDeadline ? `Fix by ${formatDeadline(nextDeadline)}.` : "No open issue has a deadline.", href: priorities.length > 0 ? "#fix-priorities" : `/owner?view=tickets${storeQuery}`, linkLabel: priorities.length > 0 ? "See what is due" : "See your tickets" },
     { title: "Linked stores", value: String(stores.length), detail: suspendedCount > 0 ? `${suspendedCount} suspended. Open a store's inspection history from Stores.` : "Open a store's inspection history from Stores.", href: "/owner?view=stores", linkLabel: "See your stores" },
   ];
-  const ownerNav: NavItem[] = [
-    { key: "today", label: "Today", href: `/owner${selectedStoreId ? `?store=${selectedStoreId}` : ""}`, count: priorities.length, urgent: priorities.length > 0 },
-    { key: "tickets", label: "Tickets", href: `/owner?view=tickets${storeQuery}`, count: openTickets },
-    { key: "stores", label: "Stores", href: "/owner?view=stores", count: suspendedCount, urgent: suspendedCount > 0 },
-  ];
   const storeSwitcher = stores.length > 1 && view !== "stores"
-    ? <nav aria-label="Choose a store" className="flex items-center gap-1.5 overflow-x-auto"><span className="mr-1 shrink-0 text-sm text-muted-foreground">Viewing:</span>
+    ? <nav aria-label="Choose a store" className="mb-6 flex items-center gap-1.5 overflow-x-auto pb-1"><span className="mr-1 shrink-0 text-sm text-muted-foreground">Viewing:</span>
         <Link href={`/owner${view === "today" ? "" : `?view=${view}`}`} aria-current={!selectedStoreId ? "page" : undefined} className={`shrink-0 rounded-full border px-3 py-1 text-sm transition-colors ${!selectedStoreId ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:bg-muted"}`}>All stores</Link>
         {stores.map((store) => <Link key={store.id} href={`/owner?${view === "today" ? "" : `view=${view}&`}store=${store.id}`} aria-current={selectedStoreId === store.id ? "page" : undefined} className={`shrink-0 rounded-full border px-3 py-1 text-sm transition-colors ${selectedStoreId === store.id ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:bg-muted"}`}>{store.name}</Link>)}
       </nav>
-    : <span className="text-sm text-muted-foreground">{view === "stores" ? "Your stores" : stores[0]?.name ?? ""}</span>;
-  const bellContent = notifications.length > 0 ? <OwnerNotifications notifications={notifications} /> : undefined;
+    : null;
 
-  return <AppShell role={role} name={name} demo={demo} nav={ownerNav} active={view} bellCount={notifications.length} bell={bellContent} toolbar={storeSwitcher}>
+  return <>
+    {storeSwitcher}
     {view === "today" && <>
       <PageHeading eyebrow={`Welcome back${name ? `, ${name}` : ""}`} title="Today" description={priorities.length === 0 ? "Nothing needs your attention. New findings from inspections will appear here." : `${priorities.length} issue${priorities.length === 1 ? " needs" : "s need"} a fix. Upload evidence before each deadline.`} />
       {registered && <RegisteredNotice isInspector={false} />}
@@ -116,7 +107,7 @@ export function Workspace({ role, name, stores = [], tickets = [], notifications
     </>}
 
     {view === "tickets" && <>
-      <PageHeading title="Tickets" description="Every remediation ticket issued for your stores, with each flagged item and its review." />
+      <PageHeading title="Tickets" description="Raised automatically when an inspection finds failed items. Search by store or issue, or filter by status." />
       <div className="mt-6"><TicketList tickets={tickets} photoUrls={photoUrls} emptyMessage={selectedStoreId ? `No remediation tickets have been issued for ${stores.find((store) => store.id === selectedStoreId)?.name ?? "this store"}.` : "No remediation tickets have been issued for your stores."} /></div>
     </>}
 
@@ -142,5 +133,5 @@ export function Workspace({ role, name, stores = [], tickets = [], notifications
       </div>
     </>}
     {children}
-  </AppShell>;
+  </>;
 }

@@ -26,7 +26,7 @@ export function NotificationBell({ count, children }: { count: number; children?
       <Bell className="h-[18px] w-[18px]" />
       {count > 0 && <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[11px] font-semibold text-white">{count > 9 ? "9+" : count}</span>}
     </button>
-    {open && <div role="dialog" aria-label="Notifications" className="absolute right-0 top-12 z-40 max-h-[70vh] w-[min(400px,calc(100vw-2rem))] overflow-y-auto rounded-xl border bg-popover p-1 shadow-[0_12px_32px_rgba(16,24,20,0.14)]">
+    {open && <div role="dialog" aria-label="Notifications" className="absolute right-0 top-12 z-40 lg:left-0 lg:right-auto max-h-[70vh] w-[min(400px,calc(100vw-2rem))] overflow-y-auto rounded-xl border bg-popover p-1 shadow-[0_12px_32px_rgba(16,24,20,0.14)]">
       {count === 0 || !children
         ? <p className="flex items-center gap-2 p-5 text-sm text-muted-foreground"><CheckCircle2 className="h-4 w-4 text-primary" />You&apos;re all caught up.</p>
         : children}
