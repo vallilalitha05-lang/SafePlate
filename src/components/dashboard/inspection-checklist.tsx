@@ -275,9 +275,9 @@ export function InspectionChecklist({ stores, inProgress = [], inspectorName }: 
           <div className="flex justify-between"><dt>Failed</dt><dd className={`font-semibold tabular-nums ${failed > 0 ? "text-destructive" : ""}`}>{failed}</dd></div>
           <div className="flex justify-between text-muted-foreground"><dt>Not marked</dt><dd className="font-semibold tabular-nums">{unmarkedItems.length}</dd></div>
         </dl>
-        <p className="text-xs text-muted-foreground">{failed > 0 ? "Failed items become one ticket for the store owner, each with its deadline." : "An inspection where every item passes raises no ticket."}</p>
+        <p className="text-xs text-muted-foreground">{overallStatus === "fail" ? `Submitting records a failed inspection and sends the ${failed} failed item${failed === 1 ? "" : "s"} to the store owner as one ticket.` : failed > 0 ? "Failed items become one ticket for the store owner, each with its deadline." : "An inspection where every item passes raises no ticket."}</p>
         {statusBox}
-        <Button type="button" className="w-full" onClick={submitInspection} disabled={isPending || isStarting || isPreparingPhoto}>{isPending ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <ClipboardCheck className="h-4 w-4" />}{isPending ? "Saving inspection…" : "Submit inspection"}{overallStatus === "fail" ? " — failed items recorded" : ""}</Button>
+        <Button type="button" className="h-auto min-h-10 w-full whitespace-normal py-2" onClick={submitInspection} disabled={isPending || isStarting || isPreparingPhoto}>{isPending ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <ClipboardCheck className="h-4 w-4" />}{isPending ? "Saving inspection…" : "Submit inspection"}</Button>
         <Button type="button" variant="ghost" className="w-full text-destructive hover:text-destructive" onClick={discardInspection} disabled={isPending}><Trash2 className="h-4 w-4" />Discard</Button>
       </aside>
     </div>}
