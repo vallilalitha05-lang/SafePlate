@@ -81,7 +81,7 @@ export default async function InspectorPage({ searchParams }: { searchParams: Pr
     { title: "Inspections in progress", value: String(inProgress.length), detail: `${stores.length} store${stores.length === 1 ? "" : "s"} on record. Pick one to start or resume a checklist.`, href: "/inspector?view=inspect", linkLabel: "Go to the checklist" },
   ];
   const headings = {
-    today: <PageHeading eyebrow={`Welcome back${viewer.full_name ? `, ${viewer.full_name}` : ""}`} title="Today" description={todoCount === 0 ? "Nothing is waiting on you. Start an inspection when you arrive at a store." : "Overdue issues, evidence to review and follow-up visits, most urgent first."} action={<Link href="/inspector?view=inspect" className="inline-flex h-10 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90">New inspection</Link>} />,
+    today: <PageHeading eyebrow={viewer.full_name ? `Welcome back, ${viewer.full_name}` : undefined} title="Home" description={todoCount === 0 ? "Nothing is waiting on you. Start an inspection when you arrive at a store." : "Overdue issues, evidence to review and follow-up visits, most urgent first."} action={<Link href="/inspector?view=inspect" className="inline-flex h-10 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90">New inspection</Link>} />,
     inspect: <PageHeading title="Inspect" description="Choose a store, mark each checklist item, then submit. Failed items become one ticket for the store owner." />,
     stores: <PageHeading title="Stores" description="Every registered store, its operating status and inspection history." />,
   };

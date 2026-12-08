@@ -11,6 +11,7 @@ import { SuspensionBanner } from "@/components/dashboard/suspension-banner";
 import type { ActiveSuspension } from "@/lib/suspensions";
 import { storeNameOf, type StoreRelation } from "@/lib/stores";
 import { ItemStatusBadges } from "@/components/dashboard/item-status";
+import { StoreSelect } from "@/components/dashboard/store-select";
 import { StoreLinkForm } from "@/components/dashboard/store-link-form";
 import { TicketList } from "@/components/dashboard/ticket-list";
 
@@ -76,17 +77,11 @@ export function Workspace({ role, name, stores = [], tickets = [], suspensions =
     { title: "Next deadline", value: nextDeadline ? shortDate(nextDeadline) : "None", detail: nextDeadline ? `Fix by ${formatDeadline(nextDeadline)}.` : "No open issue has a deadline.", href: priorities.length > 0 ? "#fix-priorities" : `/owner?view=tickets${storeQuery}`, linkLabel: priorities.length > 0 ? "See what is due" : "See your tickets" },
     { title: "Linked stores", value: String(stores.length), detail: suspendedCount > 0 ? `${suspendedCount} suspended. Open a store's inspection history from Stores.` : "Open a store's inspection history from Stores.", href: "/owner?view=stores", linkLabel: "See your stores" },
   ];
-  const storeSwitcher = stores.length > 1 && view !== "stores"
-    ? <nav aria-label="Choose a store" className="mb-6 flex items-center gap-1.5 overflow-x-auto pb-1"><span className="mr-1 shrink-0 text-sm text-muted-foreground">Viewing:</span>
-        <Link href={`/owner${view === "today" ? "" : `?view=${view}`}`} aria-current={!selectedStoreId ? "page" : undefined} className={`shrink-0 rounded-full border px-3 py-1 text-sm transition-colors ${!selectedStoreId ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:bg-muted"}`}>All stores</Link>
-        {stores.map((store) => <Link key={store.id} href={`/owner?${view === "today" ? "" : `view=${view}&`}store=${store.id}`} aria-current={selectedStoreId === store.id ? "page" : undefined} className={`shrink-0 rounded-full border px-3 py-1 text-sm transition-colors ${selectedStoreId === store.id ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:bg-muted"}`}>{store.name}</Link>)}
-      </nav>
-    : null;
+  const storeSwitcher = stores.length > 1 ? <StoreSelect stores={stores} selectedStoreId={selectedStoreId} view={view} /> : undefined;
 
   return <>
-    {storeSwitcher}
     {view === "today" && <>
-      <PageHeading eyebrow={`Welcome back${name ? `, ${name}` : ""}`} title="Today" description={priorities.length === 0 ? "Nothing needs your attention. New findings from inspections will appear here." : `${priorities.length} issue${priorities.length === 1 ? " needs" : "s need"} a fix. Upload evidence before each deadline.`} />
+      <PageHeading eyebrow={name ? `Welcome back, ${name}` : undefined} title="Home" action={storeSwitcher} description={priorities.length === 0 ? "Nothing needs your attention. New findings from inspections will appear here." : `${priorities.length} issue${priorities.length === 1 ? " needs" : "s need"} a fix. Upload evidence before each deadline.`} />
       {registered && <RegisteredNotice isInspector={false} />}
       {suspensions.length > 0 && <div className="mt-6"><SuspensionBanner suspensions={suspensions} /></div>}
       <SummaryCards cards={ownerSummary} />
@@ -107,7 +102,7 @@ export function Workspace({ role, name, stores = [], tickets = [], suspensions =
     </>}
 
     {view === "tickets" && <>
-      <PageHeading title="Tickets" description="Raised automatically when an inspection finds failed items. Search by store or issue, or filter by status." />
+      <PageHeading title="Tickets" action={storeSwitcher} description="Raised automatically when an inspection finds failed items. Search by store or issue, or filter by status." />
       <div className="mt-6"><TicketList tickets={tickets} photoUrls={photoUrls} emptyMessage={selectedStoreId ? `No remediation tickets have been issued for ${stores.find((store) => store.id === selectedStoreId)?.name ?? "this store"}.` : "No remediation tickets have been issued for your stores."} /></div>
     </>}
 
