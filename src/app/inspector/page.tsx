@@ -94,8 +94,8 @@ export default async function InspectorPage({ searchParams }: { searchParams: Pr
     </>}
     {view === "inspect" && <section id="start-inspection" className="scroll-mt-24"><InspectionChecklist stores={stores} inProgress={inProgress} inspectorName={viewer.full_name} /></section>}
     {view === "stores" && <>
-      <section><StoreOperatingStatus activeStores={activeStores} suspensions={suspensions} /></section>
       <section id="store-history" className="scroll-mt-24"><StoreDirectory stores={stores} /></section>
+      <section><StoreOperatingStatus activeStores={activeStores} suspensions={suspensions} /></section>
       <section><RegisterStoreForm /></section>
     </>}
   </Workspace>;
