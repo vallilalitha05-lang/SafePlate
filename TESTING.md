@@ -10,6 +10,11 @@ Automated unit tests run with Vitest (`pnpm test`):
 - `src/lib/__tests__/` — helper logic (deadlines, history, notifications, auth).
 - `src/components/__tests__/` — every form, list and page, rendered in jsdom with
   React Testing Library and a mocked Supabase client.
+- `src/test/fuzz/` — property-based fuzz tests (fast-check) on the helpers and the
+  database functions; see **Fuzz testing** below.
+
+In total 262 tests in 20 files. GitHub Actions runs them, with lint, type check
+and build, on every push and pull request.
 
 This file also lists manual acceptance tests for every user story. Acceptance
 criteria are numbered as in the Sprint 3 report; the coverage table below maps each one to its tests. Run them
@@ -27,7 +32,7 @@ bell on narrower ones.
 
 ## Acceptance criteria coverage
 
-Every acceptance criterion in the Sprint 3 report, numbered as in the report, with the automated tests (Vitest, run in CI on every push and pull request) and the manual acceptance tests below that cover it. Automated test names are `file › test`. A dash means the criterion is covered by the other column.
+Every acceptance criterion in the Sprint 3 report (Stories 1–25), numbered as in the report, with the automated tests (Vitest, run in CI on every push and pull request) and the manual acceptance tests below that cover it. Automated test names are `file › test`. A dash means the criterion is covered by the other column.
 
 | AC | Criterion | Automated tests | Manual tests |
 | --- | --- | --- | --- |
@@ -50,6 +55,7 @@ Every acceptance criterion in the Sprint 3 report, numbered as in the report, wi
 | 3.5 | Denied access to an unlinked store | accounts-and-stores.test.ts › shows owners only their own stores and inspectors every store | MAN-3.1 |
 | 3.6 | Inspector registers a licensed store | accounts-and-stores.test.ts › lets an inspector register a licensed store with no owner yet; forms.test.tsx › registers the store and confirms it | MAN-S3-3.6 |
 | 3.7 | Duplicate licence number | accounts-and-stores.test.ts › refuses a malformed licence number, a short name and a duplicate licence; forms.test.tsx › explains a duplicate licence number | MAN-S3-3.7 |
+| 3.8 | Form and database agree on licence numbers | fuzz.test.ts › the form and the database agree on which licence numbers are valid; link_store_by_license only ever answers with its documented errors | MAN-S3-3.8 |
 | 4.1 | Successful start of an inspection | inspections.test.ts › records an in-progress inspection with its inspector and start time; forms.test.tsx › starts an inspection for the chosen store and shows who started it and when | MAN-4.1, MAN-S3-4.1 |
 | 4.2 | Starting without selecting a store | inspections.test.ts › refuses owners, a missing store, an unknown store and a store no owner has linked | MAN-4.2 |
 | 4.3 | Store owner attempts to open a checklist | inspections.test.ts › refuses owners, a missing store…; display-and-pages.test.tsx › sends inspectors away from owner pages and owners away from inspector pages | MAN-4.3 |
@@ -69,6 +75,7 @@ Every acceptance criterion in the Sprint 3 report, numbered as in the report, wi
 | 8.1 | Setting a valid deadline | validation.test.ts › accepts a future date; inspections.test.ts › accepts a deadline of today (US Central) | MAN-8.1 |
 | 8.2 | Deadline in the past | validation.test.ts › rejects a past date; inspections.test.ts › refuses … a past deadline | MAN-8.3 |
 | 8.3 | No deadline for a passed item | inspections.test.ts › records a pass when every item passes and raises no ticket | MAN-9.1 |
+| 8.4 | Deadline must be a real date | fuzz.test.ts › validateDeadline only accepts real YYYY-MM-DD dates on or after today; regression: a failed item with an impossible deadline is refused; isIsoDate agrees with the calendar | MAN-S3-8.4 |
 | 9.1 | Submission with no flagged items | inspections.test.ts › records a pass when every item passes and raises no ticket | MAN-9.1 |
 | 9.2 | Submission with flagged items | inspections.test.ts › records a fail and raises a ticket listing only the failed items | MAN-9.2 |
 | 9.3 | Flagged item missing a deadline | validation.test.ts › rejects a failed item with no deadline; inspections.test.ts › refuses a failed item … without a deadline | MAN-8.2, MAN-9.3 |
@@ -119,8 +126,22 @@ Every acceptance criterion in the Sprint 3 report, numbered as in the report, wi
 | 21.1 | Owner retrieves own store's history | suspensions-and-history.test.ts › AC21.1 gives a store owner the full history of their own store; display-and-pages.test.tsx › AC21.1 owner history page… | MAN-21.1 |
 | 21.2 | Owner requests another store's history | suspensions-and-history.test.ts › AC21.2 refuses another owner's store…; display-and-pages.test.tsx › AC21.2 …; inspection-report.test.tsx › refuses an owner opening another owner's store (AC21.2) | MAN-21.2 |
 | 21.3 | Own store with no inspections | display-and-pages.test.tsx › titles it as the owner's compliance history, and handles a store with no inspections | MAN-21.3 |
+| 22.1 | Search stores | search-and-filters.test.tsx › finds a store by licence number typed with a space; filters.test.ts › searches by name, licence number and address; ignores case, and spaces or dashes in licence numbers | MAN-F.1, MAN-F.3 |
+| 22.2 | Filter stores by status | search-and-filters.test.tsx › lists every store with counts for each status; filters.test.ts › filters by status: active, suspended or not linked | MAN-F.2 |
+| 22.3 | Search and filter tickets | search-and-filters.test.tsx › shows only overdue tickets; searches by issue or inspector comment; shows counts and an Overdue badge on tickets with overdue items; filters.test.ts › filters open, overdue only and resolved tickets | MAN-F.4 |
+| 22.4 | Nothing matches | search-and-filters.test.tsx › shows only suspended stores, then clears the filters from the empty state | MAN-F.2 |
+| 23.1 | Open a report | inspection-report.test.tsx › shows the store, result, inspector, every checklist item, deadlines, statuses and notes; each inspection in the history links to its printable report; report.test.ts › attaches each failed item's ticket status and the deadline now in force | MAN-R.1 |
+| 23.2 | Print or save as PDF | inspection-report.test.tsx › the print button opens the browser's print dialog; titles the page with the store and date, which names the saved PDF | MAN-R.2 |
+| 23.3 | Report not allowed | inspection-report.test.tsx › refuses an owner opening another owner's store (AC21.2); says 'Inspection not found' for an unknown inspection or a malformed link | MAN-R.3 |
+| 24.1 | Large photo made smaller | photo-shrink.test.ts › resizes a large phone photo to at most 2048 px as an upright JPEG; describes a resized photo with its new and original size; forms.test.tsx › resizes a large photo for a failed item before uploading it | MAN-12.5 |
+| 24.2 | Small photo unchanged | photo-shrink.test.ts › leaves a small photo unchanged without decoding it; describes a small photo without resizing it | MAN-12.5 |
+| 24.3 | Still too large or wrong type | photo-shrink.test.ts › rejects an unsupported type, and a photo still over 5 MB after resizing; validation.test.ts › rejects an unsupported file type | MAN-7.2, MAN-12.5 |
+| 25.1 | Menu on every page | — | MAN-25.1 |
+| 25.2 | Notifications always in reach | — | MAN-25.2 |
+| 25.3 | Guided checklist | — | MAN-25.3 |
+| 25.4 | Works on a phone | — | MAN-25.4 |
 
-88 criteria: 82 have automated tests, 83 have manual tests, and every criterion has at least one.
+104 criteria: 94 have automated tests, 99 have manual tests, and every criterion has at least one.
 
 ## Production code map
 
@@ -167,7 +188,7 @@ the profile trigger creates the matching `profiles` record.
 
 | Test ID | Manual test case | Expected result |
 | --- | --- | --- |
-| MAN-NAV-1 | While signed in, select **Sign out**. | The session ends and the user lands on `/`, the sign-in page. |
+| MAN-NAV-1 | While signed in, select **Sign out** (the icon on the account card at the bottom of the sidebar, or in the top bar on a phone). | The session ends and the user lands on `/`, the sign-in page. |
 | MAN-NAV-2 | Open `/` while signed out, then select **Create an account**. | `/` is a sign-in page and registration opens at `/register`. |
 
 ## Store ownership and opening an inspection
@@ -289,7 +310,7 @@ Storage RLS only lets the ticket's owner upload, and lets the issuing inspector 
 | AC12.2 Evidence after deadline | The function still accepts the submission and sets `resolved_late: true` when today is after the item's deadline. | **MAN-12.2:** In the Supabase SQL editor, move one flagged item's `remediation_deadline` on Owner A's open ticket to a past date. As Owner A, submit evidence for that item. | The submission is accepted; the item shows **Pending inspector review** and **Resolved late**. A warning shows before submission. |
 | AC12.3 Non-owner submission | RLS hides the ticket from other owners; the page shows an authorization error. Storage RLS and the function (`42501`) reject uploads and submissions from non-owners. | **MAN-12.3:** Copy the URL of Owner A's ticket page. Sign in as Owner B (Store B) and open that URL. Optionally, in the browser console, call `submit_ticket_evidence` with Owner A's ticket ID. | Owner B sees **Not authorized** with “You are not authorized to submit evidence for this ticket.” The RPC call is rejected and nothing changes on Owner A's ticket. |
 | Unsupported file type | The form accepts only JPEG, PNG and WebP up to 5 MB; the bucket enforces the same limits. | **MAN-12.4:** Choose a PDF or TXT file as evidence. | The file is rejected and the accepted formats are stated. |
-| Large phone photo | Photos over 1.5 MB are resized in the browser (longest side 2048 px, JPEG) before upload, so photos over 5 MB no longer fail. Automated: `photo-shrink.test.ts`. | **MAN-12.5:** Choose a phone photo over 5 MB as evidence (or as a failed item's photo on the checklist). | The form shows "Preparing photo…", then the new size and "resized from" the original size. Submitting succeeds and the stored photo opens upright. |
+| Large phone photo (Story 24) | Photos over 1.5 MB are resized in the browser (longest side 2048 px, JPEG) before upload, so photos over 5 MB no longer fail. Automated: `photo-shrink.test.ts`. | **MAN-12.5:** Choose a phone photo over 5 MB as evidence (or as a failed item's photo on the checklist). | The form shows "Preparing photo…", then the new size and "resized from" the original size. Submitting succeeds and the stored photo opens upright. |
 
 ### Story 13: See the remediation deadline for each issue
 
@@ -486,12 +507,14 @@ which shows the same trends, inspections and suspension record as story 20.
 | AC3.2 | **MAN-S3-3.2:** As Owner A, enter licence `NOPE-999`. | Not linked; “No store is registered under that licence number…” |
 | AC3.3 | **MAN-S3-3.3:** As Owner B, enter `FB-10234`. | Not linked; “That store is already linked to another owner’s account.” |
 | AC3.4 | **MAN-S3-3.4:** As Owner A with two linked stores that both have tickets, use the store dropdown beside the **Home** heading to choose each store, then **All stores**; repeat on **Tickets**. | Tickets and fix priorities show only the chosen store; the dropdown shows the chosen store; **All stores** shows both. |
+| AC3.8 | **MAN-S3-3.8:** As an owner, enter a licence number containing a non-breaking space or the letter “ß” (e.g. paste `FB 10234` with a non-breaking space) under **Stores › Link a store**. | The form and the database give the same answer: the number is either linked or refused with the same message; never “valid” in the form and then a database error. |
+| AC8.4 | **MAN-S3-8.4:** As an inspector, from the browser console call `submit_inspection` with a failed item whose `remediation_deadline` is `2099-02-30`. | Refused: “Every failed checklist item must include a comment and a remediation deadline that is today or later”. No ticket is created and the daily deadline check still runs. |
 | AC4.1 | **MAN-S3-4.1:** As an inspector select a linked store. In the SQL editor run `select status, overall_status, inspector_id, created_at from inspections where status = 'in_progress';`. | The checklist opens unmarked with “In progress · Started <date> by <inspector>”. One `in_progress` row exists with the date and inspector and no result. Selecting the store again resumes it; **Discard** removes it; submitting turns it `submitted` and raises any ticket. |
 | AC4.1 | **MAN-S3-4.1b:** Select a store registered by licence that no owner has linked. | No inspection starts; the inspector is told the owner has not linked the store yet. |
 | AC4.1 | **MAN-S3-4.1c:** As the store owner, open the store’s inspection history while an inspection is in progress. | The in-progress inspection is not listed. |
 | AC11.2 | **MAN-S3-11.2:** Submit a failed item with a comment and no photo; open it as the owner (dashboard and ticket page). | The comment shows with “No photo attached”. |
 
-## Enhancement: search and filters
+## Story 22 (enhancement): search and filters
 
 **Production code:** `src/lib/filters.ts` (`matchesQuery`, `filterStores`, `filterTickets`), shared UI in `ListFilters`, used by `StoreDirectory`, `TicketList` and the store picker in `InspectionChecklist`. Filtering runs in the browser over lists RLS has already limited, so it cannot reveal other owners' data. Automated: `filters.test.ts`, `search-and-filters.test.tsx`.
 
@@ -502,7 +525,7 @@ which shows the same trends, inspections and suspension record as story 20.
 | Store picker search | **MAN-F.3:** With more than 5 stores, search above **Select a store** under **Inspect**. | The list narrows; a store already selected stays visible. With 5 or fewer stores no search box is shown. |
 | Owner ticket filters | **MAN-F.4:** As an owner, search tickets by store, issue (e.g. "fridge") or inspector comment, and select **Open**, **Overdue only** and **Resolved**. | Only matching tickets remain. Tickets with an overdue item show an **Overdue** badge and are the ones under **Overdue only**. |
 
-## Enhancement: printable inspection report
+## Story 23 (enhancement): printable inspection report
 
 **Production code:** `/reports/[storeId]/[inspectionId]` (`src/app/reports/...`), `buildInspectionReport` in `src/lib/report.ts`, `PrintButton`, print styles in `globals.css`. The page loads the inspection through `get_store_inspection_history`, so it has the same access rules as the history pages. Automated: `report.test.ts`, `inspection-report.test.tsx`.
 
@@ -511,6 +534,23 @@ which shows the same trends, inspections and suspension record as story 20.
 | Open a report | **MAN-R.1:** As an inspector, open any store's history and select **Printable report** on an inspection. As an owner, do the same from **Inspection history**, and from a ticket page via **Printable inspection report**. | The report shows the store, licence, address, PASSED/FAILED, items passed, inspection time, inspector, every checklist item with comment, fix-by date (and "extended from" if changed), each failed item's current status, notes and photos. |
 | Save as PDF | **MAN-R.2:** Select **Print / Save as PDF** and choose **Save as PDF**. | One Letter page with no buttons or navigation; colours are kept. The suggested file name is "Inspection report – <store> – <date>". |
 | Access | **MAN-R.3:** As Owner B, open the report link of Owner A's inspection. Change the inspection ID in the link to a random one. | **Not authorized** for Owner A's store; **Inspection not found** for the random ID. |
+
+## Story 25: Workspace navigation and layout
+
+**Production code:** `src/app/owner/layout.tsx` and `src/app/inspector/layout.tsx`
+render `AppShell` (`src/components/dashboard/app-shell.tsx`) around every
+workspace page, with `ShellNav` (sidebar links and the current page),
+`NotificationBell` (the bell on narrower screens) and the notification panel
+pinned on the right on wide screens. `src/lib/shell-data.ts` loads the sidebar
+counts and unread notifications. `StoreSelect` is the owner's store dropdown;
+`InspectionChecklist` shows the three inspection steps.
+
+| Acceptance criterion | Test case | Expected result |
+| --- | --- | --- |
+| AC25.1 Menu on every page | **MAN-25.1:** As a store owner, select **Home**, **Tickets** and **Stores**, then open a ticket and a store's **Inspection history**. Repeat as an inspector with **Home**, **Inspect**, **Stores** and a store's history. | The sidebar stays on every page and highlights the current one (**Tickets** on a ticket page, **Stores** on a history page). The owner's sidebar shows counts; the inspector's shows none. |
+| AC25.2 Notifications always in reach | **MAN-25.2:** As Owner A with unread notifications, view the workspace in a window at least 1280 px wide, then narrow it. Open the bell, press Escape, open it again and click outside it. Mark every notification read. | Wide: notifications are in a panel on the right. Narrow: a bell shows the unread count and opens them; Escape and an outside click close it. With none unread: “You're all caught up.” |
+| AC25.3 Guided checklist | **MAN-25.3:** As an inspector open **Inspect**. Select a store, mark two items **Pass** and one **Fail**, select **Change store**, then select the same store again. Mark the last item. | Before a store is chosen only step 1 **Select a store** shows. After choosing, the store list folds away and step 2 reads “Checklist · n of 4 marked”; the summary counts passed, failed and not marked. **Change store** reopens the list. With every item marked, step 3 **Review & submit** is highlighted. |
+| AC25.4 Works on a phone | **MAN-25.4:** Open the owner and inspector workspaces at phone width (e.g. 390 px in the browser's device toolbar). | The menu is a row of tabs at the top; the bell and sign-out are in the top bar; nothing runs off the screen. |
 
 ## Fuzz testing
 
@@ -557,6 +597,9 @@ code. `shouldFlagOverdue` and `allItemsResolved` mirror the database rules in
 | 3 Link account to store | 3.1 / 3.2 | `sprint3.test.ts › validateLicenseNumber` | `normalizes spacing and case…`, `rejects malformed licence numbers…` | " fb-10234 " → valid; "", "x", "' OR 1=1--" → invalid. |
 | 3 Link account to store | 3.2 / 3.3 | `sprint3.test.ts › linkStoreErrorMessage` | `explains an unknown licence number`, `explains a store already linked to another owner` | P0002 → “No store is registered…”; 42501 → “…another owner…”. |
 | 3 Link account to store | 3.4 | `sprint3.test.ts › store switcher` | `shows only the selected store's tickets`, `shows every store when…` | Selected store → its tickets only; unknown store → all tickets. |
+| 3 Link account to store | 3.8 | `fuzz.test.ts › database functions` | `the form and the database agree on which licence numbers are valid` | Random Unicode licence numbers (e.g. "ßa", a non-breaking space) → the form and `register_store_license` accept or refuse the same ones. |
+| 8 Set a remediation deadline | 8.4 | `fuzz.test.ts › database functions` | `regression: a failed item with an impossible deadline is refused` | `remediation_deadline: "2099-02-30"` → `submit_inspection` refused; `run_deadline_check` still runs. |
+| 8 Set a remediation deadline | 8.4 | `fuzz.test.ts › pure helpers` | `validateDeadline only accepts real YYYY-MM-DD dates on or after today` | Random text and impossible dates → { valid: false }; real dates from today → { valid: true }. |
 
 ### Other automated tests (boundary cases)
 
