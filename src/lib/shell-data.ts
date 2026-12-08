@@ -35,27 +35,16 @@ export async function loadOwnerShell(): Promise<{ nav: NavItem[]; notifications:
   };
 }
 
-/** Sidebar counts and unread notifications for the inspector's layout. */
+/** Sidebar links (no counts) and unread notifications for the inspector's layout. */
 export async function loadInspectorShell(): Promise<{ nav: NavItem[]; notifications: InspectorNotification[] }> {
   const supabase = await createClient();
-  const [{ data: tickets }, { data: followUps }, { data: notificationRows }, { data: suspensions }, { data: inProgress }] = await Promise.all([
-    supabase.from("remediation_tickets").select("flagged_items").eq("status", "open"),
-    supabase.from("follow_up_inspections").select("id").eq("status", "scheduled"),
-    supabase.from("inspector_notifications").select("id, ticket_id, kind, item, created_at, remediation_tickets(stores(name))").is("read_at", null).order("created_at", { ascending: false }),
-    supabase.from("store_suspensions").select("id").is("lifted_at", null),
-    supabase.from("inspections").select("id").eq("status", "in_progress"),
-  ]);
-  const items = ((tickets ?? []) as { flagged_items: FlaggedItem[] }[]).flatMap((ticket) => ticket.flagged_items);
-  const overdue = items.filter((item) => item.status === "overdue").length;
-  const toReview = items.filter((item) => item.status === "pending_inspector_review").length;
-  const todo = overdue + toReview + (followUps ?? []).length;
-  const suspended = (suspensions ?? []).length;
+  const { data: notificationRows } = await supabase.from("inspector_notifications").select("id, ticket_id, kind, item, created_at, remediation_tickets(stores(name))").is("read_at", null).order("created_at", { ascending: false });
   return {
     notifications: ((notificationRows ?? []) as unknown as InspectorNotificationRow[]).map(toInspectorNotification),
     nav: [
-      { key: "today", icon: "home", label: "Home", href: "/inspector", base: "/inspector", views: ["today"], count: todo, urgent: overdue > 0 },
-      { key: "inspect", icon: "inspect", label: "Inspect", href: "/inspector?view=inspect", base: "/inspector", views: ["inspect"], count: (inProgress ?? []).length },
-      { key: "stores", icon: "stores", label: "Stores", href: "/inspector?view=stores", base: "/inspector", views: ["stores"], prefixes: ["/inspector/stores/"], count: suspended, urgent: suspended > 0 },
+      { key: "today", icon: "home", label: "Home", href: "/inspector", base: "/inspector", views: ["today"] },
+      { key: "inspect", icon: "inspect", label: "Inspect", href: "/inspector?view=inspect", base: "/inspector", views: ["inspect"] },
+      { key: "stores", icon: "stores", label: "Stores", href: "/inspector?view=stores", base: "/inspector", views: ["stores"], prefixes: ["/inspector/stores/"] },
     ],
   };
 }
