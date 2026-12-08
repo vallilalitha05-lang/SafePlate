@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getViewer } from "@/lib/auth";
-import { Workspace } from "@/components/dashboard/workspace";
+import { OWNER_VIEWS, Workspace, type OwnerView } from "@/components/dashboard/workspace";
 import type { FlaggedItem } from "@/lib/evidence";
 import { forStore, resolveSelectedStore, storeNameOf, type StoreRelation } from "@/lib/stores";
 import { notificationStore, type NotificationView, type OwnerNotification } from "@/lib/notifications";
@@ -45,11 +45,12 @@ export default async function OwnerPage({ searchParams }: { searchParams: Promis
     (signedPhotos ?? []).flatMap((photo) => photo.signedUrl ? [[photo.path, photo.signedUrl]] : []),
   );
 
+  const view: OwnerView = OWNER_VIEWS.includes(params.view as OwnerView) ? params.view as OwnerView : "today";
   const ticketsById = new Map(allTickets.map((ticket) => [ticket.id, ticket]));
   const notificationViews: NotificationView[] = ((notifications ?? []) as OwnerNotification[]).map((notification) => {
     const ticket = notification.ticket_id ? ticketsById.get(notification.ticket_id) : undefined;
     return { ...notification, store: notificationStore(notification, storeNameOf(ticket?.stores, "your store")), ticketResolved: ticket?.status === "resolved" };
   });
 
-  return <Workspace role={viewer.role} name={viewer.full_name} demo={isDemoEmail(viewer.email)} stores={stores ?? []} tickets={ownerTickets} notifications={notificationViews} suspensions={suspensions} photoUrls={photoUrls} registered={params.registered === "1"} selectedStoreId={selectedStoreId} />;
+  return <Workspace role={viewer.role} name={viewer.full_name} demo={isDemoEmail(viewer.email)} stores={stores ?? []} tickets={ownerTickets} notifications={notificationViews} suspensions={suspensions} photoUrls={photoUrls} registered={params.registered === "1"} selectedStoreId={selectedStoreId} view={view} />;
 }

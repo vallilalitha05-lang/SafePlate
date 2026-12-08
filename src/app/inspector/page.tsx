@@ -1,6 +1,8 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getViewer } from "@/lib/auth";
-import { Workspace } from "@/components/dashboard/workspace";
+import { PageHeading, Workspace } from "@/components/dashboard/workspace";
+import type { NavItem } from "@/components/dashboard/app-shell";
 import { InspectionChecklist, type InProgressInspection } from "@/components/dashboard/inspection-checklist";
 import { RegisterStoreForm } from "@/components/dashboard/register-store-form";
 import type { SummaryCard } from "@/components/dashboard/summary-cards";
@@ -76,20 +78,36 @@ export default async function InspectorPage({ searchParams }: { searchParams: Pr
   const photoUrls: Record<string, string> = Object.fromEntries(signed.flat());
 
   const inProgress = (inProgressRows ?? []) as InProgressInspection[];
+  const views = ["today", "inspect", "stores"] as const;
+  const view = views.includes(params.view as (typeof views)[number]) ? params.view as (typeof views)[number] : "today";
+  const todoCount = queue.length + overdue.length + followUps.length;
   const summary: SummaryCard[] = [
     { title: "Evidence to review", value: String(queue.length), detail: queue.length === 0 ? "No store owner is waiting on you." : "Fixes submitted by store owners, oldest first.", href: "#evidence-review", linkLabel: "Review evidence" },
     { title: "Overdue issues", value: String(overdue.length), detail: overdue.length === 0 ? "Every open issue is within its deadline." : "Issues past their deadline with no evidence.", href: "#overdue-issues", linkLabel: "See overdue issues" },
-    { title: "Inspections in progress", value: String(inProgress.length), detail: `${stores.length} store${stores.length === 1 ? "" : "s"} on record. Pick one to start or resume a checklist.`, href: "#start-inspection", linkLabel: "Go to the checklist" },
+    { title: "Inspections in progress", value: String(inProgress.length), detail: `${stores.length} store${stores.length === 1 ? "" : "s"} on record. Pick one to start or resume a checklist.`, href: "/inspector?view=inspect", linkLabel: "Go to the checklist" },
   ];
+  const nav: NavItem[] = [
+    { key: "today", label: "Today", href: "/inspector", count: todoCount, urgent: overdue.length > 0 },
+    { key: "inspect", label: "Inspect", href: "/inspector?view=inspect", count: inProgress.length },
+    { key: "stores", label: "Stores", href: "/inspector?view=stores", count: suspensions.length, urgent: suspensions.length > 0 },
+  ];
+  const headings = {
+    today: <PageHeading eyebrow={`Welcome back${viewer.full_name ? `, ${viewer.full_name}` : ""}`} title="Today" description={todoCount === 0 ? "Nothing is waiting on you. Start an inspection when you arrive at a store." : "Overdue issues, evidence to review and follow-up visits, most urgent first."} action={<Link href="/inspector?view=inspect" className="inline-flex h-10 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90">New inspection</Link>} />,
+    inspect: <PageHeading title="Inspect" description="Choose a store, mark each checklist item, then submit. Failed items become one ticket for the store owner." />,
+    stores: <PageHeading title="Stores" description="Every registered store, its operating status and inspection history." />,
+  };
 
-  return <Workspace role={viewer.role} name={viewer.full_name} demo={isDemoEmail(viewer.email)} registered={params.registered === "1"} summary={summary}>
-    {notifications.length > 0 && <section className="mt-8"><InspectorNotifications notifications={notifications} /></section>}
-    <section id="overdue-issues" className="mt-8 scroll-mt-6"><OverdueIssues entries={overdue} /></section>
-    <section className="mt-8"><StoreOperatingStatus activeStores={activeStores} suspensions={suspensions} /></section>
-    <section id="evidence-review" className="mt-8 scroll-mt-6"><EvidenceReviewQueue entries={queue} photoUrls={photoUrls} /></section>
-    <section className="mt-8"><FollowUpInspections followUps={followUps} /></section>
-    <section id="store-history" className="mt-8 scroll-mt-6"><StoreDirectory stores={stores} /></section>
-    <section className="mt-8"><RegisterStoreForm /></section>
-    <section id="start-inspection" className="mt-8 scroll-mt-6"><InspectionChecklist stores={stores} inProgress={inProgress} inspectorName={viewer.full_name} /></section>
+  return <Workspace role={viewer.role} name={viewer.full_name} demo={isDemoEmail(viewer.email)} registered={params.registered === "1"} summary={summary} view={view} nav={nav} heading={headings[view]} bellCount={notifications.length} bell={notifications.length > 0 ? <InspectorNotifications notifications={notifications} /> : undefined}>
+    {view === "today" && <>
+      <section id="overdue-issues" className="scroll-mt-24"><OverdueIssues entries={overdue} /></section>
+      <section id="evidence-review" className="scroll-mt-24"><EvidenceReviewQueue entries={queue} photoUrls={photoUrls} /></section>
+      <section><FollowUpInspections followUps={followUps} /></section>
+    </>}
+    {view === "inspect" && <section id="start-inspection" className="scroll-mt-24"><InspectionChecklist stores={stores} inProgress={inProgress} inspectorName={viewer.full_name} /></section>}
+    {view === "stores" && <>
+      <section><StoreOperatingStatus activeStores={activeStores} suspensions={suspensions} /></section>
+      <section id="store-history" className="scroll-mt-24"><StoreDirectory stores={stores} /></section>
+      <section><RegisterStoreForm /></section>
+    </>}
   </Workspace>;
 }

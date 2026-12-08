@@ -22,7 +22,7 @@ export default async function OwnerStoreHistoryPage({ params }: { params: Promis
     ? await supabase.rpc("get_store_inspection_history", { p_store_id: storeId })
     : { data: null, error: { code: "42501", message: historyAuthorizationError } };
 
-  const back = <Link href="/owner" className="inline-flex items-center gap-2 text-sm font-medium text-primary underline-offset-4 hover:underline"><ArrowLeft className="h-4 w-4" />Back to workspace</Link>;
+  const back = <Link href="/owner?view=stores" className="inline-flex items-center gap-2 text-sm font-medium text-primary underline-offset-4 hover:underline"><ArrowLeft className="h-4 w-4" />Back to stores</Link>;
 
   if (error || !data) {
     return <main className="min-h-screen bg-muted/40"><section className="mx-auto max-w-4xl px-6 py-12">

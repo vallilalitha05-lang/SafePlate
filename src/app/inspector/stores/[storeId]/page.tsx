@@ -19,7 +19,7 @@ export default async function InspectorStoreHistoryPage({ params }: { params: Pr
     ? await supabase.rpc("get_store_inspection_history", { p_store_id: storeId })
     : { data: null, error: { code: "P0002", message: "Store not found" } };
 
-  const back = <Link href="/inspector" className="inline-flex items-center gap-2 text-sm font-medium text-primary underline-offset-4 hover:underline"><ArrowLeft className="h-4 w-4" />Back to workspace</Link>;
+  const back = <Link href="/inspector?view=stores" className="inline-flex items-center gap-2 text-sm font-medium text-primary underline-offset-4 hover:underline"><ArrowLeft className="h-4 w-4" />Back to stores</Link>;
 
   if (error || !data) {
     const unauthorized = error?.code === "42501";

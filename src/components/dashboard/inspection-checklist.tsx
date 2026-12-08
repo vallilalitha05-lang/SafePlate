@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarClock, CheckCircle2, CircleAlert, ClipboardCheck, ImagePlus, LoaderCircle, MapPin, Trash2 } from "lucide-react";
+import { CalendarClock, Check, CheckCircle2, CircleAlert, ClipboardCheck, ImagePlus, LoaderCircle, MapPin, Trash2 } from "lucide-react";
 import { LocalDateTime } from "@/components/ui/local-date-time";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -43,6 +43,7 @@ export function InspectionChecklist({ stores, inProgress = [], inspectorName }: 
   const [status, setStatus] = useState<string>();
   const [isPending, setIsPending] = useState(false);
   const [storeQuery, setStoreQuery] = useState("");
+  const [changingStore, setChangingStore] = useState(false);
   const [preparingPhotos, setPreparingPhotos] = useState<Record<string, boolean>>({});
   const latestPhotoChoice = useRef<Record<string, number>>({});
   const isPreparingPhoto = Object.values(preparingPhotos).some(Boolean);
@@ -107,6 +108,7 @@ export function InspectionChecklist({ stores, inProgress = [], inspectorName }: 
       setStatus(`${store.name} has not been linked by its owner yet, so a ticket could not be delivered. Ask the owner to link licence ${store.license_number ?? ""} first.`);
       return;
     }
+    setChangingStore(false);
     if (inspection?.storeId === store.id) return;
     setSelectedStoreId(store.id);
     setInspection(undefined);
@@ -203,45 +205,81 @@ export function InspectionChecklist({ stores, inProgress = [], inspectorName }: 
     return <Card><CardHeader><CardTitle className="flex items-center gap-2"><ClipboardCheck className="h-5 w-5 text-primary" />Start an inspection</CardTitle><CardDescription>There are no stores available to inspect yet. Store owners can link their stores from their workspace.</CardDescription></CardHeader></Card>;
   }
 
-  return <div className="grid gap-6 lg:grid-cols-[0.8fr_1.2fr]">
-    <Card className="h-fit">
-      <CardHeader><CardTitle className="text-base">1. Select a store</CardTitle><CardDescription>Choose the food business you are visiting.</CardDescription></CardHeader>
+  const marked = checklistItems.length - unmarkedItems.length;
+  const passed = checklistItems.filter((item) => responses[item]?.result === "pass").length;
+  const failed = checklistItems.filter((item) => responses[item]?.result === "fail").length;
+  const step = !inspection ? 1 : complete ? 3 : 2;
+  const steps = ["Choose store", inspection ? `Checklist · ${marked} of ${checklistItems.length} marked` : "Checklist", "Review & submit"];
+  const showPicker = !inspection || changingStore;
+  const statusBox = status && <p role="status" aria-live="polite" className={`rounded-lg border px-3 py-2 text-sm ${status.startsWith("Inspection saved") || status === "Inspection discarded." ? "border-primary/20 bg-primary/10 text-primary" : "border-destructive/20 bg-destructive/10 text-destructive"}`}>{status}</p>;
+
+  return <div className="space-y-5">
+    <ol aria-label="Inspection steps" className="grid gap-2 sm:grid-cols-3">
+      {steps.map((label, index) => {
+        const number = index + 1;
+        const done = number < step;
+        const current = number === step;
+        return <li key={label} aria-current={current ? "step" : undefined} className={`flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-sm ${current ? "border-primary bg-accent font-semibold text-accent-foreground" : "bg-card text-muted-foreground"}`}>
+          <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${done || current ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>{done ? <Check className="h-3.5 w-3.5" /> : number}</span>{label}
+        </li>;
+      })}
+    </ol>
+
+    {showPicker && <Card>
+      <CardHeader><CardTitle>Select a store</CardTitle><CardDescription>Choose the food business you are visiting. Selecting it starts the inspection, or resumes the one you left open.</CardDescription></CardHeader>
       <CardContent className="space-y-3">
         {stores.length > STORE_SEARCH_THRESHOLD && <ListFilters id="inspection-stores" query={storeQuery} onQueryChange={setStoreQuery} searchLabel="Search stores to inspect" placeholder="Search by name, licence or address" shown={pickerStores.length} total={stores.length} noun={["store", "stores"]} />}
         {pickerStores.length === 0 && <NoMatches what="stores" onClear={() => setStoreQuery("")} />}
-        {pickerStores.map((store) => <Button key={store.id} type="button" variant="outline" disabled={isStarting || isPending} onClick={() => startInspection(store)} className={`h-auto w-full flex-col items-start justify-start rounded-lg p-4 text-left ${selectedStoreId === store.id ? "border-primary bg-accent" : "bg-background hover:bg-muted"}`}>
-          <span className="flex flex-wrap items-center gap-2 font-medium">{store.name}{store.operating_status === "suspended" && <span className="rounded-full bg-destructive px-2 py-0.5 text-xs font-semibold text-white">Suspended</span>}{inProgressByStore.has(store.id) && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">In progress</span>}{store.linked === false && <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">Not linked by owner</span>}</span>
-          {store.license_number && <span className="mt-1 text-xs text-muted-foreground">Licence {store.license_number}</span>}
-          {store.address && <span className="mt-1 flex items-center gap-1 text-sm text-muted-foreground"><MapPin className="h-3.5 w-3.5" />{store.address}</span>}
-        </Button>)}
-      </CardContent>
-    </Card>
-
-    <Card>
-      <CardHeader><CardTitle className="text-base">2. Digital inspection checklist</CardTitle><CardDescription>{selectedStore ? `Recording inspection results for ${selectedStore.name}.` : "Select a store to begin recording results."}</CardDescription></CardHeader>
-      <CardContent className="space-y-5">
+        <div className="grid gap-3 sm:grid-cols-2">
+          {pickerStores.map((store) => <Button key={store.id} type="button" variant="outline" disabled={isStarting || isPending} onClick={() => startInspection(store)} className={`h-auto w-full flex-col items-start justify-start whitespace-normal rounded-xl p-4 text-left ${selectedStoreId === store.id ? "border-primary bg-accent" : "bg-background hover:bg-muted"}`}>
+            <span className="flex flex-wrap items-center gap-2 font-medium">{store.name}{store.operating_status === "suspended" && <span className="rounded-full bg-destructive px-2 py-0.5 text-xs font-semibold text-white">Suspended</span>}{inProgressByStore.has(store.id) && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">In progress</span>}{store.linked === false && <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">Not linked by owner</span>}</span>
+            {store.license_number && <span className="mt-1 text-xs font-normal text-muted-foreground">Licence {store.license_number}</span>}
+            {store.address && <span className="mt-1 flex items-center gap-1 text-sm font-normal text-muted-foreground"><MapPin className="h-3.5 w-3.5" />{store.address}</span>}
+          </Button>)}
+        </div>
         {isStarting && <p className="flex items-center gap-2 text-sm text-muted-foreground"><LoaderCircle className="h-4 w-4 animate-spin" />Starting inspection…</p>}
-        {inspection && <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          <p><span className="font-semibold">In progress</span> · Started <LocalDateTime value={inspection.startedAt} /> by {inspection.inspectorName}</p>
-          <Button type="button" size="sm" variant="ghost" onClick={discardInspection} disabled={isPending}><Trash2 className="h-4 w-4" />Discard</Button>
-        </div>}
-        {inspection && checklistItems.map((item, index) => <div key={item} className={`space-y-3 rounded-lg border p-4 ${responses[item]?.result === "fail" ? "border-destructive/50 bg-destructive/5" : ""}`}>
-          <div className="flex items-start gap-3"><span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold">{index + 1}</span><p className="pt-0.5 text-sm font-medium">{item}</p></div>
-          <div className="flex flex-wrap gap-2 pl-9">
-            <Button type="button" size="sm" variant={responses[item]?.result === "pass" ? "default" : "outline"} onClick={() => setResult(item, "pass")}><CheckCircle2 className="h-4 w-4" />Pass</Button>
-            <Button type="button" size="sm" variant={responses[item]?.result === "fail" ? "destructive" : "outline"} onClick={() => setResult(item, "fail")}><CircleAlert className="h-4 w-4" />Fail</Button>
-          </div>
-          {responses[item]?.result === "fail" && <div className="space-y-3 border-t border-destructive/20 pt-3 pl-9">
-            <p className="text-sm text-destructive">A written comment is required for every failed item. Add a photo if useful.</p>
-            <div className="space-y-2"><Label htmlFor={`comment-${index}`}>Comment <span className="text-destructive">(required)</span></Label><Input id={`comment-${index}`} value={responses[item]?.comment ?? ""} onChange={(event) => setComment(item, event.target.value)} maxLength={500} required aria-required="true" placeholder="Describe what needs attention" /></div>
-            <div className="space-y-2"><Label htmlFor={`deadline-${index}`} className="flex items-center gap-2"><CalendarClock className="h-4 w-4" />Remediation deadline <span className="text-destructive">(required)</span></Label><Input id={`deadline-${index}`} type="date" min={localToday()} value={responses[item]?.deadline ?? ""} onChange={(event) => setDeadline(item, event.target.value)} required aria-required="true" /><p className="text-sm text-muted-foreground">The store owner must complete the fix by this date.</p></div>
-            <div className="space-y-2"><Label htmlFor={`photo-${index}`} className="flex items-center gap-2"><ImagePlus className="h-4 w-4" />Photo <span className="text-muted-foreground">(optional, JPEG, PNG, or WebP; large photos are resized automatically)</span></Label><Input id={`photo-${index}`} type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => setPhoto(item, event.target.files?.[0])} />{preparingPhotos[item] ? <p className="flex items-center gap-2 text-sm text-muted-foreground"><LoaderCircle className="h-4 w-4 animate-spin" />Preparing photo…</p> : responses[item]?.photo && <p className="text-sm text-muted-foreground">Attached: {responses[item].photoDescription ?? responses[item].photo?.name}</p>}</div>
-          </div>}
-        </div>)}
-        {inspection && <div className="space-y-2"><Label htmlFor="inspection-notes">Inspection notes <span className="text-muted-foreground">(optional)</span></Label><Input id="inspection-notes" value={notes} onChange={(event) => setNotes(event.target.value)} maxLength={1000} placeholder="Add context for the store owner" /></div>}
-        {status && <p role="status" aria-live="polite" className={`rounded-md border px-3 py-2 text-sm ${status.startsWith("Inspection saved") || status === "Inspection discarded." ? "border-primary/20 bg-primary/10 text-primary" : "border-destructive/20 bg-destructive/10 text-destructive"}`}>{status}</p>}
-        <Button type="button" onClick={submitInspection} disabled={isPending || isStarting || isPreparingPhoto || !inspection}>{isPending ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <ClipboardCheck className="h-4 w-4" />}{isPending ? "Saving inspection…" : "Submit inspection"}{overallStatus === "fail" ? " — failed items recorded" : ""}</Button>
+        {!inspection && statusBox}
       </CardContent>
-    </Card>
+    </Card>}
+
+    {inspection && <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_280px]">
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <p><span className="font-semibold">In progress</span> · {selectedStore?.name} · Started <LocalDateTime value={inspection.startedAt} /> by {inspection.inspectorName}</p>
+          {!changingStore && <Button type="button" size="sm" variant="ghost" className="h-8" onClick={() => setChangingStore(true)} disabled={isPending}>Change store</Button>}
+        </div>
+        {checklistItems.map((item, index) => {
+          const result = responses[item]?.result;
+          return <div key={item} className={`rounded-xl border bg-card p-4 ${result === "fail" ? "border-destructive/40" : ""}`}>
+            <div className="flex flex-wrap items-center gap-3">
+              <p className="min-w-0 flex-1 basis-56 text-sm font-medium"><span className="mr-2 text-muted-foreground">{index + 1}.</span>{item}</p>
+              <div role="group" aria-label={`Result for ${item}`} className="inline-flex overflow-hidden rounded-lg border">
+                <button type="button" aria-pressed={result === "pass"} onClick={() => setResult(item, "pass")} className={`inline-flex h-9 items-center gap-1.5 px-4 text-sm font-medium transition-colors ${result === "pass" ? "bg-primary text-primary-foreground" : "bg-background hover:bg-muted"}`}><CheckCircle2 className="h-4 w-4" />Pass</button>
+                <button type="button" aria-pressed={result === "fail"} onClick={() => setResult(item, "fail")} className={`inline-flex h-9 items-center gap-1.5 border-l px-4 text-sm font-medium transition-colors ${result === "fail" ? "bg-destructive text-white" : "bg-background hover:bg-muted"}`}><CircleAlert className="h-4 w-4" />Fail</button>
+              </div>
+            </div>
+            {result === "fail" && <div className="mt-4 grid gap-4 border-t border-destructive/20 pt-4 sm:grid-cols-2">
+              <div className="space-y-2 sm:col-span-2"><Label htmlFor={`comment-${index}`}>Comment <span className="text-destructive">(required)</span></Label><Input id={`comment-${index}`} value={responses[item]?.comment ?? ""} onChange={(event) => setComment(item, event.target.value)} maxLength={500} required aria-required="true" placeholder="Describe what needs attention" /></div>
+              <div className="space-y-2"><Label htmlFor={`deadline-${index}`} className="flex items-center gap-2"><CalendarClock className="h-4 w-4" />Remediation deadline <span className="text-destructive">(required)</span></Label><Input id={`deadline-${index}`} type="date" min={localToday()} value={responses[item]?.deadline ?? ""} onChange={(event) => setDeadline(item, event.target.value)} required aria-required="true" /><p className="text-xs text-muted-foreground">The store owner must complete the fix by this date.</p></div>
+              <div className="space-y-2"><Label htmlFor={`photo-${index}`} className="flex items-center gap-2"><ImagePlus className="h-4 w-4" />Photo <span className="font-normal text-muted-foreground">(optional)</span></Label><Input id={`photo-${index}`} type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => setPhoto(item, event.target.files?.[0])} />{preparingPhotos[item] ? <p className="flex items-center gap-2 text-xs text-muted-foreground"><LoaderCircle className="h-3.5 w-3.5 animate-spin" />Preparing photo…</p> : responses[item]?.photo ? <p className="text-xs text-muted-foreground">Attached: {responses[item].photoDescription ?? responses[item].photo?.name}</p> : <p className="text-xs text-muted-foreground">JPEG, PNG or WebP; large photos are resized automatically.</p>}</div>
+            </div>}
+          </div>;
+        })}
+        <div className="space-y-2 rounded-xl border bg-card p-4"><Label htmlFor="inspection-notes">Inspection notes <span className="font-normal text-muted-foreground">(optional)</span></Label><Input id="inspection-notes" value={notes} onChange={(event) => setNotes(event.target.value)} maxLength={1000} placeholder="Add context for the store owner" /></div>
+      </div>
+
+      <aside aria-label="Inspection summary" className="space-y-3 rounded-xl border bg-card p-4 lg:sticky lg:top-24">
+        <h2 className="text-sm font-semibold">Summary</h2>
+        <dl className="space-y-1.5 text-sm">
+          <div className="flex justify-between"><dt>Passed</dt><dd className="font-semibold tabular-nums">{passed}</dd></div>
+          <div className="flex justify-between"><dt>Failed</dt><dd className={`font-semibold tabular-nums ${failed > 0 ? "text-destructive" : ""}`}>{failed}</dd></div>
+          <div className="flex justify-between text-muted-foreground"><dt>Not marked</dt><dd className="font-semibold tabular-nums">{unmarkedItems.length}</dd></div>
+        </dl>
+        <p className="text-xs text-muted-foreground">{failed > 0 ? "Failed items become one ticket for the store owner, each with its deadline." : "An inspection where every item passes raises no ticket."}</p>
+        {statusBox}
+        <Button type="button" className="w-full" onClick={submitInspection} disabled={isPending || isStarting || isPreparingPhoto}>{isPending ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <ClipboardCheck className="h-4 w-4" />}{isPending ? "Saving inspection…" : "Submit inspection"}{overallStatus === "fail" ? " — failed items recorded" : ""}</Button>
+        <Button type="button" variant="ghost" className="w-full text-destructive hover:text-destructive" onClick={discardInspection} disabled={isPending}><Trash2 className="h-4 w-4" />Discard</Button>
+      </aside>
+    </div>}
   </div>;
 }

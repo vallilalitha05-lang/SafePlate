@@ -23,33 +23,33 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-  --font-sans: Arial, Helvetica, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
 :root {
-  --background: oklch(0.985 0.003 150);
-  --foreground: oklch(0.205 0.018 154);
+  --background: oklch(0.975 0.004 155);
+  --foreground: oklch(0.21 0.02 155);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.205 0.018 154);
+  --card-foreground: oklch(0.21 0.02 155);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.205 0.018 154);
-  --primary: oklch(0.45 0.12 155);
-  --primary-foreground: oklch(0.985 0.003 150);
-  --secondary: oklch(0.955 0.018 155);
-  --secondary-foreground: oklch(0.28 0.045 155);
-  --muted: oklch(0.955 0.008 155);
-  --muted-foreground: oklch(0.5 0.022 155);
-  --accent: oklch(0.93 0.03 155);
-  --accent-foreground: oklch(0.28 0.045 155);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.89 0.012 155);
-  --input: oklch(0.89 0.012 155);
-  --ring: oklch(0.55 0.13 155);
+  --popover-foreground: oklch(0.21 0.02 155);
+  --primary: oklch(0.52 0.14 150);
+  --primary-foreground: oklch(0.99 0.003 150);
+  --secondary: oklch(0.96 0.015 155);
+  --secondary-foreground: oklch(0.3 0.05 155);
+  --muted: oklch(0.962 0.006 155);
+  --muted-foreground: oklch(0.47 0.02 155);
+  --accent: oklch(0.95 0.025 150);
+  --accent-foreground: oklch(0.3 0.06 150);
+  --destructive: oklch(0.56 0.21 27);
+  --border: oklch(0.915 0.008 155);
+  --input: oklch(0.9 0.01 155);
+  --ring: oklch(0.56 0.14 150);
   --radius: 0.75rem;
 }
 
 * { @apply border-border; }
-body { @apply bg-background text-foreground antialiased; }
+body { @apply bg-background text-foreground antialiased; font-family: var(--font-sans); }
 
 /* Printable inspection report: fit a US Letter page with modest margins and
    keep colours (pass/fail, status badges) when printing or saving as PDF. */

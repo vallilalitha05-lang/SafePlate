@@ -189,8 +189,8 @@ records the result and raises the ticket; `discard_inspection` deletes an open o
 | Acceptance criterion | Test case | Expected result |
 | --- | --- | --- |
 | AC4.1 Successful start | **MAN-4.1:** As an inspector, select a store whose owner has linked it. Also **MAN-S3-4.1**. | The checklist opens unmarked with “In progress · Started <date> by <inspector>”. |
-| AC4.2 No store selected | **MAN-4.2:** Open the inspector workspace and try to submit before selecting a store. | **Submit inspection** is disabled and the page asks you to select a store first. |
-| AC4.3 Store owner attempts to open a checklist | **MAN-4.3:** As a store owner, open `/inspector`. | The owner is redirected to `/owner`; no checklist is shown. |
+| AC4.2 No store selected | **MAN-4.2:** Open **Inspect** in the inspector workspace without selecting a store. | Only step 1, **Select a store**, is shown; the checklist and **Submit inspection** appear once a store is chosen. |
+| AC4.3 Store owner attempts to open a checklist | **MAN-4.3:** As a store owner, open `/inspector?view=inspect`. | The owner is redirected to `/owner`; no checklist is shown. |
 | AC4.4 Resume or discard | **MAN-S3-4.4** | The same inspection resumes; **Discard** deletes it. |
 | AC4.5 Store not linked by its owner | **MAN-S3-4.5** | No inspection starts; the store is labelled “Not linked by owner” and the database refuses it (“…has not been linked by its owner yet…”). |
 | AC4.6 In-progress inspections are private | **MAN-S3-4.6** | The in-progress inspection is not in the owner’s history. |
