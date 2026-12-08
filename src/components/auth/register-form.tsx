@@ -47,6 +47,12 @@ export function RegisterForm() {
     });
     setIsPending(false);
     if (error) { setStatus({ tone: "error", text: error.message }); return; }
+    // AC1.3: for an email that already has an account, Supabase sends no email and answers
+    // with a stand-in user that has no identities, so it can't be used to look up accounts.
+    if (data.user && data.user.identities?.length === 0) {
+      setStatus({ tone: "error", text: "An account with this email address already exists. Sign in instead." });
+      return;
+    }
     // AC1.1 / AC1.2: confirm the registration and the role it was made with.
     if (!data.session) { setStatus({ tone: "success", text: registrationSuccessMessage(role, true) }); return; }
     setStatus({ tone: "success", text: registrationSuccessMessage(role, false) });
