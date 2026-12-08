@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, ImageIcon, ImageOff, TicketCheck } from "lucide-react";
+import { ArrowRight, ImageIcon, ImageOff } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { LocalDateTime } from "@/components/ui/local-date-time";
 import { DeadlineBadge } from "@/components/dashboard/deadline-badge";
 import { ItemStatusBadges, ReviewOutcome } from "@/components/dashboard/item-status";
@@ -32,8 +32,7 @@ export function TicketList({ tickets, photoUrls, emptyMessage }: { tickets: List
   const clear = () => { setQuery(""); setStatus("all"); };
 
   return <Card id="remediation-tickets" className="scroll-mt-6">
-    <CardHeader><CardTitle className="flex items-center gap-2"><TicketCheck className="h-5 w-5 text-primary" />Remediation tickets</CardTitle><CardDescription>New tickets are delivered here automatically when an inspection identifies failed items.</CardDescription></CardHeader>
-    <CardContent className="space-y-4">
+    <CardContent className="space-y-4 pt-5">
       {tickets.length === 0
         ? <div className="rounded-lg border border-dashed bg-muted/40 p-6 text-sm text-muted-foreground">{emptyMessage}</div>
         : <>

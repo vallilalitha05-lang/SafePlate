@@ -1,0 +1,50 @@
+import type { NavItem } from "@/components/dashboard/shell-nav";
+import type { FlaggedItem } from "@/lib/evidence";
+import { needsAction } from "@/lib/deadlines";
+import { toInspectorNotification, type InspectorNotification, type InspectorNotificationRow } from "@/lib/inspector-notifications";
+import { notificationStore, type NotificationView, type OwnerNotification } from "@/lib/notifications";
+import { storeNameOf, type StoreRelation } from "@/lib/stores";
+import { createClient } from "@/lib/supabase/server";
+
+type ShellTicket = { id: string; status: string; flagged_items: FlaggedItem[]; stores: StoreRelation };
+
+/** Sidebar counts and unread notifications for the store owner's layout. */
+export async function loadOwnerShell(): Promise<{ nav: NavItem[]; notifications: NotificationView[] }> {
+  const supabase = await createClient();
+  const [{ data: tickets }, { data: notifications }, { data: stores }] = await Promise.all([
+    supabase.from("remediation_tickets").select("id, status, flagged_items, stores(name)"),
+    supabase.from("owner_notifications").select("id, ticket_id, kind, item, deadline, created_at, follow_up_inspections(reason, scheduled_for), store_suspensions(reason, lift_reason, stores(name))").is("read_at", null).order("created_at", { ascending: false }),
+    supabase.from("stores").select("operating_status"),
+  ]);
+  const allTickets = (tickets ?? []) as unknown as ShellTicket[];
+  const open = allTickets.filter((ticket) => ticket.status === "open");
+  const toFix = open.reduce((total, ticket) => total + ticket.flagged_items.filter(needsAction).length, 0);
+  const suspended = (stores ?? []).filter((store) => store.operating_status === "suspended").length;
+  const ticketsById = new Map(allTickets.map((ticket) => [ticket.id, ticket]));
+  const views: NotificationView[] = ((notifications ?? []) as OwnerNotification[]).map((notification) => {
+    const ticket = notification.ticket_id ? ticketsById.get(notification.ticket_id) : undefined;
+    return { ...notification, store: notificationStore(notification, storeNameOf(ticket?.stores, "your store")), ticketResolved: ticket?.status === "resolved" };
+  });
+  return {
+    notifications: views,
+    nav: [
+      { key: "today", icon: "home", label: "Home", href: "/owner", base: "/owner", views: ["today"], count: toFix, urgent: toFix > 0 },
+      { key: "tickets", icon: "tickets", label: "Tickets", href: "/owner?view=tickets", base: "/owner", views: ["tickets"], prefixes: ["/owner/tickets/"], count: open.length },
+      { key: "stores", icon: "stores", label: "Stores", href: "/owner?view=stores", base: "/owner", views: ["stores"], prefixes: ["/owner/stores/"], count: suspended, urgent: suspended > 0 },
+    ],
+  };
+}
+
+/** Sidebar links (no counts) and unread notifications for the inspector's layout. */
+export async function loadInspectorShell(): Promise<{ nav: NavItem[]; notifications: InspectorNotification[] }> {
+  const supabase = await createClient();
+  const { data: notificationRows } = await supabase.from("inspector_notifications").select("id, ticket_id, kind, item, created_at, remediation_tickets(stores(name))").is("read_at", null).order("created_at", { ascending: false });
+  return {
+    notifications: ((notificationRows ?? []) as unknown as InspectorNotificationRow[]).map(toInspectorNotification),
+    nav: [
+      { key: "today", icon: "home", label: "Home", href: "/inspector", base: "/inspector", views: ["today"] },
+      { key: "inspect", icon: "inspect", label: "Inspect", href: "/inspector?view=inspect", base: "/inspector", views: ["inspect"] },
+      { key: "stores", icon: "stores", label: "Stores", href: "/inspector?view=stores", base: "/inspector", views: ["stores"], prefixes: ["/inspector/stores/"] },
+    ],
+  };
+}

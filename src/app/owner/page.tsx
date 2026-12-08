@@ -1,12 +1,10 @@
 import { redirect } from "next/navigation";
 import { getViewer } from "@/lib/auth";
-import { Workspace } from "@/components/dashboard/workspace";
+import { OWNER_VIEWS, Workspace, type OwnerView } from "@/components/dashboard/workspace";
 import type { FlaggedItem } from "@/lib/evidence";
-import { forStore, resolveSelectedStore, storeNameOf, type StoreRelation } from "@/lib/stores";
-import { notificationStore, type NotificationView, type OwnerNotification } from "@/lib/notifications";
+import { forStore, resolveSelectedStore, type StoreRelation } from "@/lib/stores";
 import { toActiveSuspension, type SuspensionRow } from "@/lib/suspensions";
 import { createClient } from "@/lib/supabase/server";
-import { isDemoEmail } from "@/lib/demo";
 
 
 type TicketRow = {
@@ -24,10 +22,9 @@ export default async function OwnerPage({ searchParams }: { searchParams: Promis
   if (viewer.role !== "store_owner") redirect("/inspector");
 
   const supabase = await createClient();
-  const [{ data: stores }, { data: tickets }, { data: notifications }, { data: suspensionRows }] = await Promise.all([
+  const [{ data: stores }, { data: tickets }, { data: suspensionRows }] = await Promise.all([
     supabase.from("stores").select("id, name, address, license_number, operating_status").order("created_at", { ascending: true }),
     supabase.from("remediation_tickets").select("id, store_id, status, flagged_items, created_at, stores(name)").order("created_at", { ascending: false }),
-    supabase.from("owner_notifications").select("id, ticket_id, kind, item, deadline, created_at, follow_up_inspections(reason, scheduled_for), store_suspensions(reason, lift_reason, stores(name))").is("read_at", null).order("created_at", { ascending: false }),
     supabase.from("store_suspensions").select("id, store_id, reason, item, suspended_at, suspended_by, stores(name)").is("lifted_at", null).order("suspended_at", { ascending: false }),
   ]);
   const suspensions = ((suspensionRows ?? []) as unknown as SuspensionRow[]).map((row) => toActiveSuspension(row));
@@ -45,11 +42,6 @@ export default async function OwnerPage({ searchParams }: { searchParams: Promis
     (signedPhotos ?? []).flatMap((photo) => photo.signedUrl ? [[photo.path, photo.signedUrl]] : []),
   );
 
-  const ticketsById = new Map(allTickets.map((ticket) => [ticket.id, ticket]));
-  const notificationViews: NotificationView[] = ((notifications ?? []) as OwnerNotification[]).map((notification) => {
-    const ticket = notification.ticket_id ? ticketsById.get(notification.ticket_id) : undefined;
-    return { ...notification, store: notificationStore(notification, storeNameOf(ticket?.stores, "your store")), ticketResolved: ticket?.status === "resolved" };
-  });
-
-  return <Workspace role={viewer.role} name={viewer.full_name} demo={isDemoEmail(viewer.email)} stores={stores ?? []} tickets={ownerTickets} notifications={notificationViews} suspensions={suspensions} photoUrls={photoUrls} registered={params.registered === "1"} selectedStoreId={selectedStoreId} />;
+  const view: OwnerView = OWNER_VIEWS.includes(params.view as OwnerView) ? params.view as OwnerView : "today";
+  return <Workspace role={viewer.role} name={viewer.full_name} stores={stores ?? []} tickets={ownerTickets} suspensions={suspensions} photoUrls={photoUrls} registered={params.registered === "1"} selectedStoreId={selectedStoreId} view={view} />;
 }
