@@ -19,6 +19,7 @@ export const messages = {
   photoSize: "This photo is still over 5 MB after resizing. Try a smaller photo.",
   deadlineRequired: "Set a remediation deadline.",
   deadlineInPast: "Choose a remediation deadline that is today or later.",
+  deadlineInvalid: "Enter the remediation deadline as a real date (YYYY-MM-DD).",
   roleRequired: "Select a role: F&B inspector or store owner.",
   licenseInvalid: "Enter a licence number of 3 to 40 letters, digits or dashes (for example FB-10234).",
 } as const;
@@ -40,8 +41,12 @@ export function registrationSuccessMessage(role: RegistrationRole, needsEmailCon
 
 // AC3.1 / AC3.2 — Link account to store: licence numbers are compared without
 // spaces and case, e.g. " fb 10234 " and "FB10234" are the same licence.
+// Only ASCII spaces are removed and only ASCII letters are upper-cased, the
+// same as the database's private.normalize_license_number, so the form and
+// the database always agree on which licence numbers are valid (found by
+// fuzz testing: "ß", ligatures and non-breaking spaces used to differ).
 export function normalizeLicenseNumber(value: string | null | undefined): string {
-  return (value ?? "").trim().replace(/\s+/g, "").toUpperCase();
+  return (value ?? "").replace(/^ +| +$/g, "").replace(/[ \t\n\r\f\v]+/g, "").replace(/[a-z]/g, (letter) => letter.toUpperCase());
 }
 
 const licensePattern = /^[A-Z0-9][A-Z0-9-]{2,39}$/;
@@ -90,7 +95,18 @@ export function validatePhoto(file: { type: string; size: number }): ValidationR
 // AC8.1 / AC8.2 — Set a remediation deadline: today or later (YYYY-MM-DD, local date).
 export function validateDeadline(deadline: string | null | undefined, today = localToday()): ValidationResult {
   if (!deadline) return fail(messages.deadlineRequired);
+  if (!isIsoDate(deadline)) return fail(messages.deadlineInvalid);
   return deadline >= today ? ok : fail(messages.deadlineInPast);
+}
+
+/** True for a real calendar date written as YYYY-MM-DD ("2099-02-30" is false). Matches the database's private.is_iso_date. */
+export function isIsoDate(value: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) return false;
+  const [, year, month, day] = match.map(Number);
+  const date = new Date(0);
+  date.setUTCFullYear(year, month - 1, day); // unlike Date.UTC, keeps years 0–99 as written
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
 }
 
 // AC9.3 — Submit a completed inspection: every item marked; every failed item

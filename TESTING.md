@@ -379,6 +379,15 @@ which shows the same trends, inspections and suspension record as story 20.
 | Save as PDF | **MAN-R.2:** Select **Print / Save as PDF** and choose **Save as PDF**. | One Letter page with no buttons or navigation; colours are kept. The suggested file name is "Inspection report – <store> – <date>". |
 | Access | **MAN-R.3:** As Owner B, open the report link of Owner A's inspection. Change the inspection ID in the link to a random one. | **Not authorized** for Owner A's store; **Inspection not found** for the random ID. |
 
+## Fuzz testing
+
+`src/test/fuzz/fuzz.test.ts` runs property-based fuzz tests with [fast-check](https://fast-check.dev) (fixed seed 20261207, so a failure is reproducible). It sends random Unicode text, impossible dates and random checklist JSON to the helpers and straight to the database functions (bypassing the forms), and checks that nothing crashes and that documented rules always hold. It found two bugs, both fixed:
+
+| Bug | Shortest failing input | Fix |
+| --- | --- | --- |
+| A failed item's deadline was compared as text, so a value that is not a real date was saved; the next daily deadline check then failed for every store. | `submit_inspection` with `remediation_deadline: "2099-02-30"` | Migration `20261212000000_validate_deadline_dates.sql` (`private.is_iso_date`); `validateDeadline` now requires a real YYYY-MM-DD date. |
+| The form and the database normalised licence numbers differently, so the form accepted numbers the database refused. | `"ßa"` (also a non-breaking space or the "ﬁ" ligature) | `normalizeLicenseNumber` now changes only ASCII spaces and letters, like `private.normalize_license_number`. |
+
 ## Automated tests (Vitest)
 
 Run `pnpm test` (or `pnpm test:watch`). Tests live in `src/lib/__tests__/` and
